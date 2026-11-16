@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/client';
 
 export const isSupabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 export type AuthRole = 'Homeowner' | 'Contractor' | 'Builder' | 'Engineer' | 'Supplier';
-export type AppUser = { id: string; email: string; role?: AuthRole; name?: string };
+export type AppUser = { id: string; email: string; role?: AuthRole; name?: string; isAdmin: boolean };
 
 export const supabase = createClient();
 
@@ -19,5 +19,11 @@ export const authErrorMessage = (message: string, mode: 'login' | 'signup' = 'lo
 export async function getCurrentUser(): Promise<AppUser | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
-  return { id: user.id, email: user.email ?? '', name: user.user_metadata?.name, role: user.user_metadata?.role };
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    name: user.user_metadata?.name,
+    role: user.user_metadata?.role,
+    isAdmin: user.app_metadata?.role === 'admin',
+  };
 }
