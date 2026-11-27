@@ -70,7 +70,6 @@ h4 {
   }
 }
 
-:focus-visible { outline: 2px solid #dfbc70; outline-offset: 3px; }
 @media print {
   header, nav { display: none !important; }
   body, main, article, section, aside, main div { background: white !important; color: black !important; box-shadow: none !important; }

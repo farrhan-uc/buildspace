@@ -22,3 +22,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Check mobile workflows with isolated browser fixtures
+        env:
+          REVIEW_CSS: ${{ runner.temp }}/buildspace-review.css
+          NODE_PATH: ${{ runner.temp }}/buildspace-browser/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/buildspace-browser" --no-audit --no-fund playwright-core@1.56.1
+          ./node_modules/.bin/tailwindcss -i src/app/globals.css -o "$REVIEW_CSS"
+          node qa/browser-review.cjs

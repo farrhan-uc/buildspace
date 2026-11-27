@@ -68,16 +68,16 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
+    <form onSubmit={(event) => { event.preventDefault(); if (!saving) void saveProject(); }} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="text-xs uppercase tracking-[0.28em] text-brass">{savedId ? 'Saved project' : 'New project'}</div>
+          <div className="text-xs uppercase tracking-[0.28em] text-brass">{reportId ? 'Saved project' : 'New project'}</div>
           <h1 className="mt-3 text-4xl font-semibold text-paper">Project estimate</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {reportId && <Link className="min-h-11 py-3 text-sm text-brass underline" href={`/reports?project=${reportId}`}>Open saved report</Link>}
           {saveMessage ? <span role="status" className="text-sm text-slate-300">{saveMessage}</span> : null}
-          <button type="button" onClick={saveProject} disabled={saving} className="min-h-11 rounded-full bg-brass px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-60">{saving ? 'Saving…' : 'Save estimate'}</button>
+          <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-brass px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-60">{saving ? 'Saving…' : 'Save estimate'}</button>
           <button
           type="button"
           disabled={saving} onClick={() => { resetDefault(); draftId.current = undefined; setReportId(undefined); setSaveMessage(null); }}
@@ -94,6 +94,7 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
             <label className="block text-sm text-slate-200 md:col-span-2">
               Project name
               <input
+                required maxLength={120}
                 value={project.projectName}
                 onChange={(event) => setField('projectName', event.target.value)}
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
@@ -161,7 +162,7 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
               Built-up area (sq ft)
               <input
                 type="number"
-                min={0}
+                required min={0.01} step="any"
                 value={project.builtUpAreaSqFt}
                 onChange={(event) => setField('builtUpAreaSqFt', Number(event.target.value))}
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
@@ -356,6 +357,7 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
               <input
                 type="number"
                 min={0}
+                step="any"
                 value={overrides[key] ?? materialDefaults[key] ?? 0}
                 onChange={(event) => setOverride(key, Number(event.target.value))}
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-paper outline-none transition focus:border-brass/60"
@@ -368,7 +370,7 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
           <label className="block text-sm text-slate-200">
             GST %
             <input
-              type="number"
+              type="number" min={0} step="any"
               value={modifiers.gstPercent}
               onChange={(event) => setModifier('gstPercent', Number(event.target.value))}
               className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
@@ -377,7 +379,7 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
           <label className="block text-sm text-slate-200">
             Contractor profit %
             <input
-              type="number"
+              type="number" min={0} step="any"
               value={modifiers.contractorProfitPercent}
               onChange={(event) => setModifier('contractorProfitPercent', Number(event.target.value))}
               className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
@@ -386,7 +388,7 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
           <label className="block text-sm text-slate-200">
             Contingency %
             <input
-              type="number"
+              type="number" min={0} step="any"
               value={modifiers.contingencyPercent}
               onChange={(event) => setModifier('contingencyPercent', Number(event.target.value))}
               className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
@@ -394,6 +396,6 @@ export function EstimateEditor({ savedId }: { savedId?: string }) {
           </label>
         </div>
       </div>
-    </div>
+    </form>
   );
 }
