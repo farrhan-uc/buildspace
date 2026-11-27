@@ -11,7 +11,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const saved = window.localStorage.getItem('buildspace-locale');
-    if (saved === 'en' || saved === 'hi') setLocaleState(saved);
+    if (saved === 'en' || saved === 'hi') {
+      setLocaleState(saved);
+      document.documentElement.lang = saved;
+    }
   }, []);
 
   const setLocale = (next: Locale) => {

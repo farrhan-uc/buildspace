@@ -10,6 +10,6 @@ export async function GET(request: Request) {
     city,
     generatedAt: new Date().toISOString(),
     source: 'mock-safe-fallback',
-    suppliers: getSupplierResults(category),
+    suppliers: city.trim().toLowerCase() === 'kota' ? getSupplierResults(category) : [],
   });
 }

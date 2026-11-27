@@ -1,75 +1,51 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supplierCategories, type Supplier } from '@/lib/suppliers';
 
 export default function SupplierPage() {
   const [category, setCategory] = useState('all');
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [location, setLocation] = useState({ lat: 25.1828, lng: 75.8525 });
-  const [latency, setLatency] = useState('Mock-safe fallback');
+  const [latency, setLatency] = useState('Loading sample listings…');
   const [saved, setSaved] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
+    let active = true;
     const fetchSuppliers = async () => {
       try {
         const response = await fetch(`/api/suppliers?category=${category}`);
+        if (!response.ok) throw new Error('Request failed');
         const payload = await response.json();
+        if (!active) return;
         setSuppliers(payload.suppliers ?? []);
-        setLatency(payload.source === 'mock-safe-fallback' ? 'Live lookup unavailable — using mock-safe fallback' : 'Live lookup connected');
+        setLatency('Sample listings for Kota');
       } catch {
+        if (!active) return;
         setSuppliers([]);
-        setLatency('Service unavailable — showing fallback shortlist');
+        setLatency('Sample listings could not be loaded');
       }
     };
 
-    fetchSuppliers();
+    void fetchSuppliers();
+    return () => { active = false; };
   }, [category]);
 
-  useEffect(() => {
-    if (!('geolocation' in navigator)) {
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => setLocation({ lat: position.coords.latitude, lng: position.coords.longitude }),
-      () => setLocation({ lat: 25.1828, lng: 75.8525 }),
-      { enableHighAccuracy: true, timeout: 8000 },
-    );
-  }, []);
-
-  const activeSuppliers = useMemo(() => suppliers.length > 0 ? suppliers : [], [suppliers]);
+  const activeSuppliers = suppliers;
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10">
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="text-xs uppercase tracking-[0.3em] text-brass">Supplier discovery</div>
-          <h1 className="mt-3 text-4xl font-semibold text-paper">Nearby material partners</h1>
+          <h1 className="mt-3 text-4xl font-semibold text-paper">Sample Kota suppliers</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if ('geolocation' in navigator) {
-              navigator.geolocation.getCurrentPosition(
-                (position) => {
-                  setLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
-                  setLatency('Using your current GPS location');
-                },
-                () => setLatency('Location blocked — using Kota fallback'),
-              );
-            }
-          }}
-          className="rounded-full bg-brass px-5 py-3 font-medium text-slate-950"
-        >
-          Use my location
-        </button>
       </div>
 
       <div className="mb-6 flex flex-wrap gap-3">
         {supplierCategories.map(({ key, label }) => (
           <button
             key={key}
+            aria-pressed={category === key}
             type="button"
             onClick={() => setCategory(key)}
             className={`rounded-full px-4 py-2 text-sm transition ${
@@ -85,7 +61,7 @@ export default function SupplierPage() {
         <aside className="rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Current city</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Sample city</div>
               <div className="mt-1 text-xl font-semibold text-paper">Kota</div>
             </div>
             <div className="rounded-full border border-brass/30 bg-brass/10 px-2 py-1 text-xs text-brass">{latency}</div>
@@ -94,8 +70,8 @@ export default function SupplierPage() {
           <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 to-slate-800 p-3">
             <div className="relative h-72 w-full overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_center,_rgba(245,158,11,0.2),_transparent_40%),linear-gradient(135deg,_rgba(15,23,42,1),_rgba(15,23,42,0.85))]">
               {activeSuppliers.map((supplier, index) => {
-                const x = ((supplier.coordinates.lng - 75.8) * 1800) + 120;
-                const y = ((25.2 - supplier.coordinates.lat) * 1800) + 80 + index * 8;
+                const x = 8 + ((supplier.coordinates.lng - 75.80) / 0.12) * 84;
+                const y = 8 + ((25.21 - supplier.coordinates.lat) / 0.06) * 84;
 
                 return (
                   <div
@@ -112,8 +88,8 @@ export default function SupplierPage() {
           </div>
 
           <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">
-            <div className="font-medium text-paper">Nearby search context</div>
-            <div className="mt-2">Radius: 15 km • Match score: strong for core materials • Live map fallback ready</div>
+            <div className="font-medium text-paper">About these listings</div>
+            <div className="mt-2">Distances, prices and ratings are sample values for Kota. Confirm current details with a supplier before ordering.</div>
           </div>
         </aside>
 
@@ -125,7 +101,6 @@ export default function SupplierPage() {
                   <div>
                     <div className="flex items-center gap-3">
                       <h2 className="text-xl font-semibold text-paper">{supplier.name}</h2>
-                      {supplier.verified && <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-emerald-300">Verified</span>}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-400">
                       <span>{supplier.category}</span>
@@ -149,7 +124,7 @@ export default function SupplierPage() {
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-3">
                     <div className="text-xs uppercase tracking-[0.18em] text-slate-400">Contact</div>
-                    <div className="mt-2 text-sm text-paper">{supplier.phone}</div>
+                    <div className="mt-2 text-sm text-paper">Sample listing only</div>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-3">
                     <div className="text-xs uppercase tracking-[0.18em] text-slate-400">Address</div>
@@ -164,20 +139,6 @@ export default function SupplierPage() {
                 </div>
 
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <a
-                    href={`https://wa.me/${supplier.phone.replace(/\D/g, '')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-200"
-                  >
-                    WhatsApp
-                  </a>
-                  <a
-                    href={`tel:${supplier.phone.replace(/\s+/g, '')}`}
-                    className="rounded-full border border-white/10 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-100"
-                  >
-                    Call supplier
-                  </a>
                   <button
                     type="button"
                     onClick={() => setSaved((current) => ({ ...current, [supplier.id]: !current[supplier.id] }))}
@@ -185,14 +146,14 @@ export default function SupplierPage() {
                       saved[supplier.id] ? 'bg-brass text-slate-950' : 'border border-white/10 bg-white/5 text-slate-200'
                     }`}
                   >
-                    {saved[supplier.id] ? 'Saved' : 'Save supplier'}
+                    {saved[supplier.id] ? 'Saved' : 'Save for this visit'}
                   </button>
                 </div>
               </article>
             ))
           ) : (
             <div className="rounded-[28px] border border-dashed border-white/10 bg-white/5 p-10 text-center text-slate-300">
-              No nearby suppliers available for this filter. Try another category or pick the Kota fallback set.
+              No nearby suppliers available for this filter. Try another category.
             </div>
           )}
         </section>

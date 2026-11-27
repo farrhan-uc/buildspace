@@ -21,6 +21,9 @@ export async function updateSession(request: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   const isPublic = publicRoutes.includes(request.nextUrl.pathname);
+  if (!user && request.nextUrl.pathname === '/reset-password') {
+    return NextResponse.redirect(new URL('/forgot-password?link=invalid', request.url));
+  }
   if (!user && !isPublic) return NextResponse.redirect(new URL('/login', request.url));
   if (user && ['/login', '/signup'].includes(request.nextUrl.pathname)) return NextResponse.redirect(new URL('/dashboard', request.url));
   return response;

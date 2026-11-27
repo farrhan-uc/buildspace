@@ -1,20 +1,11 @@
 'use client';
 
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, OrbitControls } from '@react-three/drei';
-import { useRef } from 'react';
-import type { Group } from 'three';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
 
 function HouseModel() {
-  const groupRef = useRef<Group>(null);
-
-  useFrame((state) => {
-    if (!groupRef.current) return;
-    groupRef.current.rotation.y = state.clock.getElapsedTime() * 0.25;
-  });
-
   return (
-    <group ref={groupRef} position={[0, -0.5, 0]}>
+    <group position={[0, -0.5, 0]}>
       <mesh position={[0, -0.6, 0]} receiveShadow>
         <boxGeometry args={[6.5, 0.45, 6.5]} />
         <meshStandardMaterial color="#d7b66d" metalness={0.2} roughness={0.8} />
@@ -49,20 +40,18 @@ function HouseModel() {
         <meshStandardMaterial color="#b8812f" roughness={0.8} />
       </mesh>
 
-      <Float speed={1.2} rotationIntensity={0.2} floatIntensity={0.35}>
         <mesh position={[0, 3.4, 0]}>
           <coneGeometry args={[2.2, 1.4, 4]} />
           <meshStandardMaterial color="#9d6b1d" metalness={0.15} roughness={0.7} />
         </mesh>
-      </Float>
     </group>
   );
 }
 
 export function HouseVisualizer() {
   return (
-    <div className="h-[440px] w-full overflow-hidden rounded-[32px] border border-white/10 bg-slate-950 shadow-soft">
-      <Canvas camera={{ position: [0, 4, 9], fov: 42 }}>
+    <div className="h-72 sm:h-[440px] w-full overflow-hidden rounded-[32px] border border-white/10 bg-slate-950 shadow-soft">
+      <Canvas fallback={<p className="p-4 text-paper">This device cannot display the 3D model. The stage summary follows below.</p>} frameloop="demand" camera={{ position: [0, 4, 9], fov: 42 }}>
         <color attach="background" args={['#020817']} />
         <ambientLight intensity={1.3} />
         <directionalLight position={[4, 6, 5]} intensity={1.4} castShadow />
