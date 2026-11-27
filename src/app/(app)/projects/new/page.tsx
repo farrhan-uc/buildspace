@@ -159,6 +159,25 @@ export default function NewProjectPage() {
             </label>
 
             <label className="block text-sm text-slate-200">
+              Target cost per sq ft (₹, optional)
+              <input
+                type="number"
+                min={0.01}
+                step="0.01"
+                value={project.targetRatePerSqFt ?? ''}
+                onChange={(event) => {
+                  const rate = event.currentTarget.valueAsNumber;
+                  setField('targetRatePerSqFt', Number.isFinite(rate) && rate > 0 ? rate : undefined);
+                }}
+                aria-describedby="target-rate-help"
+                className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
+              />
+              <span id="target-rate-help" className="mt-1 block text-sm text-muted">
+                Includes taxes and other modifiers. Scales all stages for this estimate. Clear to use calculated costs.
+              </span>
+            </label>
+
+            <label className="block text-sm text-slate-200">
               Floors
               <input
                 type="number"

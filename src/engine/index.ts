@@ -11,6 +11,7 @@ export type ProjectInput = {
   buildingType: BuildingType;
   plotAreaSqFt: number;
   builtUpAreaSqFt: number;
+  targetRatePerSqFt?: number;
   floors: number;
   floorHeight: number;
   groundFloorCoverage: number;
@@ -747,19 +748,38 @@ export const buildEstimate = (
 
   const stages = stageFactories.map((stageFactory) => stageFactory(project, rateMap));
   const totalBeforeModifiers = stages.reduce((sum, stage) => sum + stage.subtotal, 0);
-  const projectTotal = roundCurrency(
-    totalBeforeModifiers * (1 + settings.gstPercent / 100 + settings.contractorProfitPercent / 100 + settings.contingencyPercent / 100),
-  );
+  const baseTotal = totalBeforeModifiers *
+    (1 + settings.gstPercent / 100 + settings.contractorProfitPercent / 100 + settings.contingencyPercent / 100);
+  const targetTotal = project.builtUpAreaSqFt * (project.targetRatePerSqFt ?? 0);
+  const hasTarget = Number.isFinite(targetTotal) && targetTotal > 0 && baseTotal > 0;
+  const factor = hasTarget ? targetTotal / baseTotal : 1;
+  const projectTotal = roundCurrency(hasTarget ? targetTotal : baseTotal);
 
   const stagesWithPercent = stages.map((stage) => ({
     ...stage,
+    ...(hasTarget && {
+      subtotal: stage.subtotal * factor,
+      range: {
+        min: stage.range.min * factor,
+        expected: stage.range.expected * factor,
+        max: stage.range.max * factor,
+      },
+      items: stage.items.map((item) => ({
+        ...item,
+        materialRate: item.materialRate * factor,
+        labourRate: item.labourRate * factor,
+        materialCost: item.materialCost * factor,
+        labourCost: item.labourCost * factor,
+        total: item.total * factor,
+      })),
+    }),
     percentOfProject: totalBeforeModifiers === 0 ? 0 : Number(((stage.subtotal / totalBeforeModifiers) * 100).toFixed(2)),
   }));
 
   return {
     projectName: project.projectName,
     projectTotal,
-    totalBeforeModifiers: roundCurrency(totalBeforeModifiers),
+    totalBeforeModifiers: roundCurrency(totalBeforeModifiers * factor),
     perSqFt: Math.round(projectTotal / Math.max(project.builtUpAreaSqFt, 1)),
     stages: stagesWithPercent,
     bom: getBillOfMaterials(project),

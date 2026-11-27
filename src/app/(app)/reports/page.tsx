@@ -42,11 +42,11 @@ export default function ReportsPage() {
     () =>
       estimate.stages.map((stage) => ({
         stage: stage.name,
-        subtotal: stage.subtotal,
+        subtotal: Math.round(stage.subtotal),
         percent: stage.percentOfProject,
-        range_min: stage.range.min,
-        range_expected: stage.range.expected,
-        range_max: stage.range.max,
+        range_min: Math.round(stage.range.min),
+        range_expected: Math.round(stage.range.expected),
+        range_max: Math.round(stage.range.max),
       })),
     [estimate.stages],
   );
@@ -85,7 +85,7 @@ export default function ReportsPage() {
             <div className="mt-6 grid gap-3 md:grid-cols-3">
               {[
                 ['Built-up area', `${project.builtUpAreaSqFt.toLocaleString()} sq ft`],
-                ['Per sq ft', formatCurrency(estimate.perSqFt)],
+                [project.targetRatePerSqFt ? 'Target per sq ft' : 'Per sq ft', formatCurrency(estimate.perSqFt)],
                 ['Projection', `${project.region ?? project.city} / ${project.city}`],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
