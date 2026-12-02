@@ -277,25 +277,22 @@
   border-radius: 7px;
   background: var(--home-bg);
 }
-.home-calc-field input, .home-calc-field select {
+.home-calc-field input {
   width: 100%;
   min-width: 0;
   height: 45px;
   border: 0;
-  padding: 0 3rem 0 .74rem;
+  padding: 0 4rem 0 .74rem;
   border-radius: inherit;
   background: transparent;
   color: var(--home-ink);
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
-  appearance: none;
+  appearance: textfield;
 }
-.home-calc-field input { appearance: textfield; }
 .home-calc-field input::-webkit-inner-spin-button, .home-calc-field input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-.home-calc-field select { cursor: pointer; padding-right: 2rem; }
-.home-calc-field :is(input,select):focus-visible { outline-offset: 1px; }
-.home-calc-field > span, .home-calc-field > svg { position: absolute; right: .73rem; color: var(--home-muted); pointer-events: none; }
-.home-calc-field > span { font-size: .75rem; }
+.home-calc-field input:focus-visible { outline-offset: 1px; }
+.home-calc-field > span { position: absolute; right: .73rem; color: var(--home-muted); font-size: .75rem; pointer-events: none; }
 .home-calc-error { margin-top: .4rem; color: #9a3327; font-size: .75rem; }
 .home-calc-link { margin-top: auto; padding-top: .62rem; font-size: .8rem; }
 .home-calc-results { background: #eaece1; }

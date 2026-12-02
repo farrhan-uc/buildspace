@@ -1,12 +1,11 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { ArrowUpRight, Calculator, ChevronDown } from 'lucide-react';
+import { ArrowUpRight, Calculator } from 'lucide-react';
 import Link from 'next/link';
-import { buildEstimate, defaultProject, type QualityTier } from '@/engine';
+import { buildEstimate, defaultProject } from '@/engine';
 import { constructionPhases } from './content';
 
-const qualityTiers: QualityTier[] = ['Economy', 'Standard', 'Premium', 'Luxury'];
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 const minimumArea = 200;
 const maximumArea = 20000;
@@ -14,10 +13,12 @@ const maximumArea = 20000;
 export function EstimatePreview() {
   const prefix = useId();
   const [areaInput, setAreaInput] = useState(String(defaultProject.builtUpAreaSqFt));
-  const [qualityTier, setQualityTier] = useState<QualityTier>(defaultProject.qualityTier);
+  const [rateInput, setRateInput] = useState('');
   const area = Number(areaInput);
+  const quotedRate = rateInput === '' ? undefined : Number(rateInput);
   const validArea = Number.isInteger(area) && area >= minimumArea && area <= maximumArea;
-  const estimate = validArea ? buildEstimate({ builtUpAreaSqFt: area, qualityTier }) : null;
+  const validRate = quotedRate === undefined || (quotedRate >= 0.01 && Number.isSafeInteger(Math.round(quotedRate * maximumArea)));
+  const estimate = validArea && validRate ? buildEstimate({ builtUpAreaSqFt: area, targetRatePerSqFt: quotedRate }) : null;
 
   const costsByPhase = constructionPhases.map((phase) => ({
     name: phase.name,
@@ -52,13 +53,22 @@ export function EstimatePreview() {
             {!validArea && <p id={prefix + '-error'} className="home-calc-error">Enter a whole number from 200 to 20,000 sq ft.</p>}
           </div>
           <div>
-            <label htmlFor={prefix + '-finish'}>Finish level</label>
+            <label htmlFor={prefix + '-rate'}>Quoted rate <span className="sr-only">in rupees per square foot </span>(optional)</label>
             <div className="home-calc-field">
-              <select id={prefix + '-finish'} value={qualityTier} onChange={(event) => setQualityTier(event.target.value as QualityTier)}>
-                {qualityTiers.map((tier) => <option key={tier}>{tier}</option>)}
-              </select>
-              <ChevronDown size={17} aria-hidden="true" />
+              <input
+                id={prefix + '-rate'}
+                type="number"
+                inputMode="decimal"
+                min={0.01}
+                step="any"
+                value={rateInput}
+                onChange={(event) => setRateInput(event.target.value)}
+                aria-invalid={!validRate}
+                aria-describedby={!validRate ? prefix + '-rate-error' : undefined}
+              />
+              <span aria-hidden="true">₹ / sq ft</span>
             </div>
+            {!validRate && <p id={prefix + '-rate-error'} className="home-calc-error">Enter a valid rate of at least ₹0.01 per sq ft.</p>}
           </div>
         </div>
         <Link className="home-text-link home-calc-link" href="/signup">
@@ -67,7 +77,7 @@ export function EstimatePreview() {
       </div>
       <div className="home-calc-results">
         <div aria-live="polite" aria-atomic="true" className="home-calc-total">
-          <p>Estimated construction cost</p>
+          <p>{quotedRate === undefined ? 'Estimated construction cost' : 'Quote-based construction budget'}</p>
           <strong>{estimate ? currency.format(estimate.projectTotal) : '—'}</strong>
           {estimate && <span>About {currency.format(estimate.perSqFt)} / sq ft</span>}
         </div>
@@ -85,7 +95,11 @@ export function EstimatePreview() {
             </ul>
           </div>
         )}
-        <p className="home-calc-note">Phase costs exclude allowances. The total includes tax, contractor profit and contingency.</p>
+        <p className="home-calc-note">
+          {quotedRate === undefined
+            ? 'Phase costs exclude allowances. The total includes tax, contractor profit and contingency.'
+            : 'Phase costs exclude allowances. Use a quoted rate that includes tax, contractor profit and contingency.'}
+        </p>
       </div>
     </div>
   );

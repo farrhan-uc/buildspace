@@ -22,7 +22,7 @@ export default function HomePage() {
             <div className="home-estimator-intro home-reveal">
               <p className="home-eyebrow">Quick estimator</p>
               <h2 id="estimator-heading">Give your plans<br /> <em>a price.</em></h2>
-              <p>Enter your built-up area and finish level to see a starting budget based on BuildSpace’s Kota rates.</p>
+              <p>Enter your built-up area for an estimate using BuildSpace’s Kota assumptions, or enter a contractor’s quoted rate to see a breakdown of that budget.</p>
             </div>
             <EstimatePreview />
           </div>
