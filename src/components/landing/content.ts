@@ -1,58 +1,52 @@
-import { BadgeCheck, MapPin, Store, type LucideIcon } from 'lucide-react';
-
-export const stages = [
-  { name: 'Site prep', share: 3 },
-  { name: 'Footing', share: 9 },
-  { name: 'Plinth', share: 6 },
-  { name: 'Structure', share: 18 },
-  { name: 'Slab', share: 12 },
-  { name: 'Masonry', share: 10 },
-  { name: 'Plaster', share: 6 },
-  { name: 'Tiling', share: 8 },
-  { name: 'Doors & windows', share: 7 },
-  { name: 'Plumbing', share: 5 },
-  { name: 'Electrical', share: 5 },
-  { name: 'Painting', share: 4 },
-  { name: 'Finishing', share: 7 },
-];
-
-export const stats = [
-  { label: 'Construction stages', value: '13' },
-  { label: 'Material line items', value: '120+' },
-  { label: 'Local suppliers', value: '24' },
-  { label: 'Cost to start', value: '₹0' },
-];
-
-export const highlights: { title: string; description: string; icon: LucideIcon }[] = [
+export const constructionPhases = [
   {
-    title: 'Transparent line items',
-    description: 'Every quantity, rate and formula stays visible, so you can explain each rupee to the owner without surprises.',
-    icon: BadgeCheck,
+    key: 'foundation',
+    name: 'Foundation',
+    range: 'Site prep to plinth',
+    image: '/images/buildspace/foundation.webp',
+    alt: 'Concrete footings and reinforcing steel set into an excavated Rajasthan home site',
+    description: 'Budget for excavation, footings and the work that gets your home up to ground level.',
+    stages: [
+      { key: 'site-preparation', label: 'Site preparation and excavation' },
+      { key: 'footing-foundation', label: 'Footing and foundation' },
+      { key: 'plinth-beam-fill', label: 'Plinth beam and filling' },
+    ],
   },
   {
-    title: 'Local market pricing',
-    description: 'Kota and Rajasthan defaults are tuned to real market rates, with per-project overrides and source tracking.',
-    icon: MapPin,
+    key: 'structure',
+    name: 'Structure',
+    range: 'Frame to walls',
+    image: '/images/buildspace/structure.webp',
+    alt: 'Brick infill and an exposed concrete frame on a two-storey residential build',
+    description: 'Price the concrete frame, slab and masonry that give the building its shape.',
+    stages: [
+      { key: 'columns-structure', label: 'Columns and beams' },
+      { key: 'slab', label: 'Slab' },
+      { key: 'masonry', label: 'Brickwork and blockwork' },
+      { key: 'plastering', label: 'Plastering' },
+    ],
   },
   {
-    title: 'Supplier discovery',
-    description: 'Shortlist nearby cement, steel, tile and sanitary suppliers without leaving your estimate.',
-    icon: Store,
+    key: 'finishes',
+    name: 'Finishes',
+    range: 'Services to handover',
+    image: '/images/buildspace/finishes.webp',
+    alt: 'Sunlit finished living room with sandstone, wood joinery and a carved jali screen',
+    description: 'Plan for wiring, plumbing, tiles and the finishing details that make the space yours.',
+    stages: [
+      { key: 'flooring-tiling', label: 'Flooring and tiling' },
+      { key: 'doors-windows', label: 'Doors and windows' },
+      { key: 'plumbing-sanitary', label: 'Plumbing and sanitary' },
+      { key: 'electrical', label: 'Electrical' },
+      { key: 'painting-finishing', label: 'Painting and finishing' },
+      { key: 'miscellaneous', label: 'Miscellaneous work' },
+    ],
   },
-];
-
-export const steps = [
-  { title: 'Describe the build', text: 'Plot size, floors, quality grade and labour model — that is all it takes to start.' },
-  { title: 'Tune the rates', text: 'Override any material or labour rate and watch each stage recalculate instantly.' },
-  { title: 'Share & source', text: 'Export a clean, owner-ready report and match materials with nearby suppliers.' },
 ];
 
 export const faqs = [
-  { q: 'Is BuildSpace free?', a: 'Yes — the launch plan is free for every registered user.' },
-  { q: 'Does it work for Kota and Rajasthan?', a: 'Yes. The default material and labour assumptions are tuned to the local market.' },
-  { q: 'Can I override rates?', a: 'Absolutely. Every material rate can be edited per project and tracked with source metadata.' },
-  {
-    q: 'What if live supplier data is unavailable?',
-    a: 'The app falls back to safe local supplier data, so demo and prototype flows keep working without interruption.',
-  },
+  { q: 'Is BuildSpace free to try?', a: 'Yes. You can use the quick estimator without an account or create a free account to save a detailed estimate.' },
+  { q: 'Which local rates does the estimate use?', a: 'The quick estimator uses BuildSpace’s Kota rate defaults. Contractor quotes and material prices vary by location and project, so you can enter your own rates in a full estimate.' },
+  { q: 'What costs are included?', a: 'The estimate covers materials and labour across 13 construction stages. The quick estimate also includes allowances for tax, contractor profit and contingency using BuildSpace’s default settings.' },
+  { q: 'Can I share the detailed breakdown?', a: 'Yes. You can export a CSV with the line items, quantities and costs from your project.' },
 ];

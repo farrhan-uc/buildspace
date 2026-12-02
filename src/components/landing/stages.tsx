@@ -1,29 +1,34 @@
-import { stages } from './content';
-import { SectionHeading } from './section-heading';
+import Image from 'next/image';
+import { Plus } from 'lucide-react';
+import { constructionPhases } from './content';
 
 export function Stages() {
   return (
-    <section id="stages" className="scroll-mt-20 py-24">
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-        <SectionHeading
-          align="left"
-          eyebrow="Footing to finishing"
-          title="Thirteen stages. Every rupee accounted for."
-          description="BuildSpace breaks your house into the same stages your contractor works in, so budgets line up with how the site actually moves."
-        />
-
-        <ol className="grid gap-2 sm:grid-cols-2">
-          {stages.map((stage, index) => (
-            <li
-              key={stage.name}
-              className="flex items-center gap-4 rounded-2xl border border-white/10 bg-ink-800/60 px-4 py-3"
-            >
-              <span className="font-mono text-xs text-brass">{String(index + 1).padStart(2, '0')}</span>
-              <span className="flex-1 text-sm text-paper">{stage.name}</span>
-              <span className="font-mono text-xs text-muted">{stage.share}%</span>
-            </li>
-          ))}
-        </ol>
+    <section id="stages" className="home-container home-section" aria-labelledby="stages-heading">
+      <div className="home-section-head home-reveal">
+        <div>
+          <p className="home-eyebrow">The build stages</p>
+          <h2 id="stages-heading">From ground to <em>home.</em></h2>
+        </div>
+        <p>See which work goes into each phase of your estimate.</p>
+      </div>
+      <div className="home-stage-grid">
+        {constructionPhases.map((phase) => (
+          <article className="home-stage-card home-reveal" key={phase.key}>
+            <div className="home-stage-photo">
+              <Image src={phase.image} alt={phase.alt} fill sizes="(max-width: 620px) 92vw, (max-width: 1450px) 32vw, 430px" />
+            </div>
+            <div className="home-stage-copy">
+              <p className="home-stage-range">{phase.range}</p>
+              <h3>{phase.name}</h3>
+              <p>{phase.description}</p>
+              <details className="home-stage-details">
+                <summary>What’s included <Plus size={17} aria-hidden="true" /></summary>
+                <ul>{phase.stages.map(({ key, label }) => <li key={key}>{label}</li>)}</ul>
+              </details>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );

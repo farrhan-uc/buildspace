@@ -1,56 +1,91 @@
-import Image from 'next/image';
-import { TrendingDown } from 'lucide-react';
+'use client';
 
-const breakdown = [
-  { label: 'Structure & slab', amount: '₹4,45,000', pct: 30 },
-  { label: 'Masonry & plaster', amount: '₹2,37,000', pct: 16 },
-  { label: 'Finishing & tiling', amount: '₹2,22,000', pct: 15 },
-];
+import { useId, useState } from 'react';
+import { ArrowUpRight, Calculator, ChevronDown } from 'lucide-react';
+import Link from 'next/link';
+import { buildEstimate, defaultProject, type QualityTier } from '@/engine';
+import { constructionPhases } from './content';
+
+const qualityTiers: QualityTier[] = ['Economy', 'Standard', 'Premium', 'Luxury'];
+const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const minimumArea = 200;
+const maximumArea = 20000;
 
 export function EstimatePreview() {
+  const prefix = useId();
+  const [areaInput, setAreaInput] = useState(String(defaultProject.builtUpAreaSqFt));
+  const [qualityTier, setQualityTier] = useState<QualityTier>(defaultProject.qualityTier);
+  const area = Number(areaInput);
+  const validArea = Number.isInteger(area) && area >= minimumArea && area <= maximumArea;
+  const estimate = validArea ? buildEstimate({ builtUpAreaSqFt: area, qualityTier }) : null;
+
+  const costsByPhase = constructionPhases.map((phase) => ({
+    name: phase.name,
+    value: estimate?.stages.reduce(
+      (sum, stage) => sum + (phase.stages.some(({ key }) => key === stage.stageKey) ? stage.subtotal : 0),
+      0,
+    ) ?? 0,
+  }));
+
   return (
-    <div className="relative">
-      <div className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-soft">
-        <Image
-          src="/images/hero-house.png"
-          alt="Modern two-storey family home in Rajasthan at dusk"
-          width={1024}
-          height={1024}
-          priority
-          className="aspect-[4/5] w-full object-cover sm:aspect-[5/4] lg:aspect-[4/5]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/10 to-transparent" aria-hidden="true" />
-      </div>
-
-      <div className="absolute inset-x-4 bottom-4 rounded-3xl border border-white/10 bg-ink-800/85 p-5 backdrop-blur-xl sm:inset-x-6 sm:bottom-6">
-        <div className="flex items-start justify-between gap-4">
+    <div className="home-calculator">
+      <div className="home-calc-inputs">
+        <p className="home-calc-title"><Calculator size={19} aria-hidden="true" /> Project inputs</p>
+        <div className="home-calc-fields">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-muted">Kota family home · G+1</p>
-            <p className="mt-1 font-serif text-3xl font-semibold text-paper">₹14,82,450</p>
-            <p className="mt-0.5 text-xs text-muted">1,200 sq ft · ₹1,235 / sq ft</p>
+            <label htmlFor={prefix + '-area'}>Built-up area<span className="sr-only"> in square feet</span></label>
+            <div className="home-calc-field">
+              <input
+                id={prefix + '-area'}
+                type="number"
+                inputMode="numeric"
+                min={minimumArea}
+                max={maximumArea}
+                step={1}
+                value={areaInput}
+                onChange={(event) => setAreaInput(event.target.value)}
+                aria-invalid={!validArea}
+                aria-describedby={!validArea ? prefix + '-error' : undefined}
+              />
+              <span aria-hidden="true">sq ft</span>
+            </div>
+            {!validArea && <p id={prefix + '-error'} className="home-calc-error">Enter a whole number from 200 to 20,000 sq ft.</p>}
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-xs font-medium text-success">
-            <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
-            8% under budget
-          </span>
+          <div>
+            <label htmlFor={prefix + '-finish'}>Finish level</label>
+            <div className="home-calc-field">
+              <select id={prefix + '-finish'} value={qualityTier} onChange={(event) => setQualityTier(event.target.value as QualityTier)}>
+                {qualityTiers.map((tier) => <option key={tier}>{tier}</option>)}
+              </select>
+              <ChevronDown size={17} aria-hidden="true" />
+            </div>
+          </div>
         </div>
-
-        <ul className="mt-5 space-y-3">
-          {breakdown.map((item) => (
-            <li key={item.label}>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted">{item.label}</span>
-                <span className="font-mono text-paper">{item.amount}</span>
-              </div>
-              <div className="mt-1.5 h-1.5 rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-brass-dark to-brass-light"
-                  style={{ width: `${item.pct * 3}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <Link className="home-text-link home-calc-link" href="/signup">
+          Create a detailed estimate <ArrowUpRight size={17} aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="home-calc-results">
+        <div aria-live="polite" aria-atomic="true" className="home-calc-total">
+          <p>Estimated construction cost</p>
+          <strong>{estimate ? currency.format(estimate.projectTotal) : '—'}</strong>
+          {estimate && <span>About {currency.format(estimate.perSqFt)} / sq ft</span>}
+        </div>
+        {estimate && (
+          <div className="home-calc-breakdown">
+            <div aria-hidden="true" className="home-calc-chart">
+              {costsByPhase.map(({ name, value }) => (
+                <span key={name} style={{ flexGrow: value }} />
+              ))}
+            </div>
+            <ul aria-label="Cost breakdown before allowances">
+              {costsByPhase.map(({ name, value }) => (
+                <li key={name}><span><i aria-hidden="true" />{name}</span><b>{currency.format(value)}</b></li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="home-calc-note">Phase costs exclude allowances. The total includes tax, contractor profit and contingency.</p>
       </div>
     </div>
   );

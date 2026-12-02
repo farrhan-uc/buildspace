@@ -1,22 +1,29 @@
-import { steps } from './content';
-import { SectionHeading } from './section-heading';
+import { FileDown, Ruler, SlidersHorizontal } from 'lucide-react';
+
+const steps = [
+  { icon: Ruler, title: 'Describe the build', text: 'Enter your plot, built-up area, floors and finish level.' },
+  { icon: SlidersHorizontal, title: 'Make the rates yours', text: 'Edit material and labour rates to reflect your own supplier and contractor quotes.' },
+  { icon: FileDown, title: 'Share your estimate', text: 'Export the line items as a CSV and look up suppliers in the same workspace.' },
+];
 
 export function Workflow() {
   return (
-    <section id="workflow" className="scroll-mt-20 border-t border-white/5 bg-ink-950 py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading eyebrow="How it works" title="From plot size to priced plan in three steps." />
-
-        <ol className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 md:grid-cols-3">
-          {steps.map((step, index) => (
-            <li key={step.title} className="bg-ink-950 p-8">
-              <span className="font-serif text-5xl font-semibold italic text-brass/80">0{index + 1}</span>
-              <h3 className="mt-6 text-xl font-semibold text-paper">{step.title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted">{step.text}</p>
-            </li>
-          ))}
-        </ol>
+    <section id="workflow" className="home-container home-section" aria-labelledby="workflow-heading">
+      <div className="home-section-head home-reveal">
+        <div>
+          <p className="home-eyebrow">How it works</p>
+          <h2 id="workflow-heading">From brief to <em>budget.</em></h2>
+        </div>
       </div>
+      <ol className="home-workflow">
+        {steps.map(({ icon: Icon, title, text }) => (
+          <li className="home-reveal" key={title}>
+            <Icon size={25} strokeWidth={1.65} aria-hidden="true" />
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

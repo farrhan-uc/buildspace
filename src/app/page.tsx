@@ -1,3 +1,4 @@
+import './home.css';
 import { SiteHeader } from '@/components/landing/site-header';
 import { Hero } from '@/components/landing/hero';
 import { Features } from '@/components/landing/features';
@@ -5,20 +6,27 @@ import { Stages } from '@/components/landing/stages';
 import { Workflow } from '@/components/landing/workflow';
 import { Faq } from '@/components/landing/faq';
 import { ClosingCta, SiteFooter } from '@/components/landing/closing';
+import { EstimatePreview } from '@/components/landing/estimate-preview';
 
 export default function HomePage() {
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-ink text-paper">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[48rem]" aria-hidden="true">
-        <div className="absolute inset-0 bg-blueprint bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-        <div className="absolute -left-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-brass/15 blur-[120px]" />
-      </div>
-
+    <div className="buildspace-home">
+      <a className="home-skip" href="#main-content">Skip to content</a>
       <SiteHeader />
-      <main className="relative">
+      <main id="main-content" tabIndex={-1}>
         <Hero />
         <Features />
         <Stages />
+        <section id="estimator" className="home-estimator" aria-labelledby="estimator-heading">
+          <div className="home-container home-estimator-layout">
+            <div className="home-estimator-intro home-reveal">
+              <p className="home-eyebrow">Quick estimator</p>
+              <h2 id="estimator-heading">Give your plans<br /> <em>a price.</em></h2>
+              <p>Enter your built-up area and finish level to see a starting budget based on BuildSpace’s Kota rates.</p>
+            </div>
+            <EstimatePreview />
+          </div>
+        </section>
         <Workflow />
         <Faq />
         <ClosingCta />

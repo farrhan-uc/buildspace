@@ -1,13 +1,12 @@
+import { DraftingCompass } from 'lucide-react';
+
 export function Logo() {
   return (
-    <span className="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brass-light to-brass-dark font-serif text-lg font-semibold text-ink shadow-glow"
-      >
-        B
+    <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
+      <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#a3432d] text-[#fff8e9]">
+        <DraftingCompass size={21} strokeWidth={1.8} />
       </span>
-      <span className="font-serif text-lg font-semibold tracking-tight text-paper">BuildSpace</span>
+      <span className="font-sans text-xl font-semibold tracking-[-0.065em]">BuildSpace</span>
     </span>
   );
 }
