@@ -269,9 +269,6 @@
 .home-stage-detail-body .home-stage-checks { padding: 0; list-style: none; }
 .home-stage-checks li { display: flex; align-items: flex-start; gap: .38rem; }
 .home-stage-checks svg { flex: none; margin-top: .23rem; color: var(--home-accent); }
-.home-stage-items { display: grid; gap: .2rem; padding: .5rem .6rem; border-radius: 6px; background: #eeeade; }
-.home-stage-items div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .45rem; }
-.home-stage-items dd { margin: 0; color: var(--home-ink); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .home-planning-tools { margin-top: clamp(2.3rem, 5vw, 4.8rem); }
 .home-estimator { background: var(--home-dark); color: #fff8e8; }

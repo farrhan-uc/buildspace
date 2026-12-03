@@ -4,11 +4,13 @@ import { exampleRate, getPlanningBudget } from './planning-budget';
 
 describe('the public stage guide budget', () => {
   it('pairs all 13 engine stages with distinct illustrations and practical details', () => {
-    const { stagesByKey } = getPlanningBudget('1000', '');
+    const { estimate, stagesByKey } = getPlanningBudget('1000', '');
 
     expect(constructionStages).toHaveLength(13);
     expect(new Set(constructionStages.map((stage) => stage.key))).toEqual(new Set(stagesByKey.keys()));
+    expect(new Set(constructionStages.map((stage) => stage.key))).toEqual(new Set(estimate?.stages.map((stage) => stage.stageKey)));
     expect(new Set(constructionStages.map((stage) => stage.image)).size).toBe(13);
+    expect(constructionStages.reduce((sum, stage) => sum + stage.budgetShare, 0)).toBe(100);
 
     for (const stage of constructionStages) {
       expect(stage.alt).not.toBe('');
@@ -24,20 +26,21 @@ describe('the public stage guide budget', () => {
 
     expect(budget.isExample).toBe(true);
     expect(budget.estimate?.projectTotal).toBe(1000 * exampleRate);
+    expect(budget.stagesByKey.get('doors-windows')).toBe(87_500);
   });
 
   it('updates all stage allowances and reconciles the quote total', () => {
     const firstQuote = getPlanningBudget('1500', '1800');
     const secondQuote = getPlanningBudget('1500', '2000');
-    const stageSubtotal = [...firstQuote.stagesByKey.values()].reduce((sum, stage) => sum + stage.subtotal, 0);
+    const stageSubtotal = [...firstQuote.stagesByKey.values()].reduce((sum, stage) => sum + stage, 0);
     const phaseSubtotal = firstQuote.phaseTotals.reduce((sum, phase) => sum + phase.value, 0);
 
     expect(firstQuote.isExample).toBe(false);
     expect(firstQuote.estimate?.projectTotal).toBe(2_700_000);
-    expect(phaseSubtotal).toBeCloseTo(stageSubtotal, 4);
-    expect(Math.round(stageSubtotal)).toBe(firstQuote.estimate?.totalBeforeModifiers);
+    expect(phaseSubtotal).toBe(stageSubtotal);
+    expect(stageSubtotal).toBe(firstQuote.estimate?.totalBeforeModifiers);
     for (const [key, stage] of firstQuote.stagesByKey) {
-      expect(secondQuote.stagesByKey.get(key)?.subtotal).toBeGreaterThan(stage.subtotal);
+      expect(secondQuote.stagesByKey.get(key)).toBeGreaterThan(stage);
     }
   });
 

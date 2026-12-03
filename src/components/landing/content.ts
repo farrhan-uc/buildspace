@@ -1,6 +1,7 @@
 export type ConstructionStage = {
   key: string;
   label: string;
+  budgetShare: number;
   image: string;
   alt: string;
   description: string;
@@ -26,6 +27,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "site-preparation",
         label: "Site preparation & excavation",
+        budgetShare: 3,
         image: "/images/buildspace/stages/site-preparation.webp",
         alt: "Marked house plot with earth trenches and setting-out lines",
         description: "Clear and mark the plot, then excavate to the founding levels shown on the drawings.",
@@ -40,6 +42,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "footing-foundation",
         label: "Footing & foundation",
+        budgetShare: 9,
         image: "/images/buildspace/foundation.webp",
         alt: "Concrete foundation footings and reinforcing steel in an excavated home site",
         description: "Build the elements that transfer house loads into the ground.",
@@ -54,6 +57,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "plinth-beam-fill",
         label: "Plinth beam & filling",
+        budgetShare: 6,
         image: "/images/buildspace/stages/plinth.webp",
         alt: "Concrete plinth beams enclosing compacted fill around an unfinished house footprint",
         description: "Connect the foundation at plinth level and prepare a stable base for the ground floor.",
@@ -75,6 +79,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "columns-structure",
         label: "Columns & beams",
+        budgetShare: 18,
         image: "/images/buildspace/structure.webp",
         alt: "Exposed reinforced-concrete house frame with brick infill",
         description: "Form and cast the vertical columns and beams of the reinforced-concrete frame.",
@@ -89,6 +94,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "slab",
         label: "Floor & roof slabs",
+        budgetShare: 12,
         image: "/images/buildspace/stages/slab.webp",
         alt: "Roof slab reinforcement mesh laid over plywood shuttering",
         description: "Build the horizontal slabs that form the floors and roof deck.",
@@ -103,6 +109,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "masonry",
         label: "Brickwork & blockwork",
+        budgetShare: 10,
         image: "/images/buildspace/stages/masonry.webp",
         alt: "New red-brick partition wall with a doorway inside a house frame",
         description: "Build external walls and interior partitions around doors, windows and service openings.",
@@ -117,6 +124,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "plastering",
         label: "Internal & external plaster",
+        budgetShare: 6,
         image: "/images/buildspace/stages/plastering.webp",
         alt: "Fresh cement plaster next to exposed red brick at a doorway",
         description: "Prepare and level wall surfaces for the final finish.",
@@ -138,6 +146,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "flooring-tiling",
         label: "Flooring & tiling",
+        budgetShare: 8,
         image: "/images/buildspace/stages/flooring-tiling.webp",
         alt: "Kota sandstone tiles and visible spacers at the edge of an unfinished floor",
         description: "Install the finished floors, skirting and wall tiles specified for each room.",
@@ -152,6 +161,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "doors-windows",
         label: "Doors & windows",
+        budgetShare: 7,
         image: "/images/buildspace/stages/doors-windows.webp",
         alt: "Timber entrance door and dark metal window set into warm masonry",
         description: "Fit the door sets, windows and hardware that secure and weatherproof openings.",
@@ -166,6 +176,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "plumbing-sanitary",
         label: "Plumbing & sanitary",
+        budgetShare: 5,
         image: "/images/buildspace/stages/plumbing.webp",
         alt: "CPVC plumbing pipes and shutoff fittings on an unfinished brick service wall",
         description: "Install water supply and drainage rough-ins, then fit the sanitary fixtures.",
@@ -180,6 +191,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "electrical",
         label: "Electrical installation",
+        budgetShare: 5,
         image: "/images/buildspace/stages/electrical.webp",
         alt: "Concealed electrical conduits and switch boxes in an unfinished brick wall",
         description: "Plan the conduit routes, circuits and fittings with the electrician before finishes close the work.",
@@ -194,6 +206,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "painting-finishing",
         label: "Painting & finishing",
+        budgetShare: 4,
         image: "/images/buildspace/stages/painting-finishing.webp",
         alt: "Freshly painted ivory room with a paint tray on a protective sheet",
         description: "Prepare plastered surfaces and apply the selected wall and ceiling finish.",
@@ -208,6 +221,7 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       {
         key: "miscellaneous",
         label: "Waterproofing & external works",
+        budgetShare: 7,
         image: "/images/buildspace/stages/miscellaneous.webp",
         alt: "Finished residential terrace with parapet, metal railing and an outlet",
         description: "Allow for smaller exterior items and terrace protection that can be missed in initial quotes.",
@@ -228,6 +242,6 @@ export const constructionStages = constructionPhases.flatMap((phase) => phase.st
 export const faqs = [
   { q: 'Is BuildSpace free to try?', a: 'Yes. You can use the quick estimator without an account or create a free account to save a detailed estimate.' },
   { q: 'Where does the example rate come from?', a: 'The example input of ₹1,500 per sq ft is a planning scenario for a 1,000 sq ft house. Enter your contractor’s rate to see the budget split for your quote.' },
-  { q: 'What costs are included?', a: 'Each stage shows its modelled materials and labour before allowances. The project total also accounts for tax, contractor margin and contingency. Compare the stage scope against your written quote.' },
+  { q: 'What costs are included?', a: 'The guide distributes the budget before allowances using BuildSpace’s illustrative stage shares. The project total also includes modelled allowances for tax, contractor margin and contingency. Compare the stage scope and costs against your written quote.' },
   { q: 'Can I share the detailed breakdown?', a: 'Yes. You can export a CSV with the line items, quantities and costs from your project.' },
 ];

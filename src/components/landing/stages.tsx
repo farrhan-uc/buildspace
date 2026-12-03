@@ -1,12 +1,11 @@
 import Image from 'next/image';
 import { ArrowDown, ArrowUpRight, Check, Plus } from 'lucide-react';
-import type { StageResult } from '@/engine';
 import { constructionPhases, constructionStages, type ConstructionStage } from './content';
 import { currency, quantityFormat, rateFormat, type PlanningBudget } from './planning-budget';
 
 const stageNumbers = new Map(constructionStages.map(({ key }, index) => [key, index + 1]));
 
-function StageCard({ stage, cost }: { stage: ConstructionStage; cost?: StageResult }) {
+function StageCard({ stage, cost }: { stage: ConstructionStage; cost?: number }) {
   const heading = stage.key + '-heading';
 
   return (
@@ -17,13 +16,13 @@ function StageCard({ stage, cost }: { stage: ConstructionStage; cost?: StageResu
       <div className="home-stage-copy">
         <div className="home-stage-meta">
           <p className="home-stage-range">Stage {String(stageNumbers.get(stage.key)).padStart(2, '0')}</p>
-          {cost && <span>{quantityFormat.format(cost.percentOfProject)}% of works</span>}
+          <span>{stage.budgetShare}% of works</span>
         </div>
         <h4 id={heading}>{stage.label}</h4>
         <p className="home-stage-description">{stage.description}</p>
         <div className="home-stage-cost">
           <span>Stage allowance</span>
-          <strong>{cost ? `≈ ${currency.format(cost.subtotal)}` : '—'}</strong>
+          <strong>{cost !== undefined ? `≈ ${currency.format(cost)}` : '—'}</strong>
         </div>
         <details className="home-stage-details">
           <summary aria-label={`Scope, costs and checks for ${stage.label}`}>
@@ -38,19 +37,6 @@ function StageCard({ stage, cost }: { stage: ConstructionStage; cost?: StageResu
               <h5>Typical materials &amp; equipment</h5>
               <p>{stage.materials.join(' · ')}</p>
             </div>
-            {cost && (
-              <div>
-                <h5>Modelled cost items</h5>
-                <dl className="home-stage-items">
-                  {cost.items.map((item) => (
-                    <div key={item.itemId}>
-                      <dt>{item.name}</dt>
-                      <dd>{currency.format(item.total)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
             <div>
               <h5>What moves the cost</h5>
               <p>{stage.costDrivers}</p>
@@ -96,7 +82,7 @@ export function Stages({ budget }: { budget: PlanningBudget }) {
         </div>
       </div>
       <p className="home-guide-note">
-        Stage amounts cover modelled materials and labour before allowances. Coordinate concealed plumbing and electrical work with your site schedule.
+        Stage amounts use BuildSpace’s illustrative budget shares for materials and labour before allowances. Coordinate concealed plumbing and electrical work with your site schedule.
       </p>
       {constructionPhases.map((phase, index) => (
         <section key={phase.key} id={`phase-${phase.key}`} className="home-guide-phase" aria-labelledby={`phase-${phase.key}-heading`}>
