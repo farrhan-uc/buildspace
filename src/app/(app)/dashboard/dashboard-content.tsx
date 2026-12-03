@@ -1,77 +1,147 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowDown, ArrowLeft, ArrowRight, FolderClosed, Plus } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
+import type { DashboardProject, summarizeProjects } from './dashboard-data';
 
-type Summary = {
-  id: string;
-  name: string;
-  inputs: { area?: number; builtUpAreaSqFt?: number } | null;
-  total_cost: number | string | null;
-  updated_at: string;
+type DashboardProps = {
+  projects: DashboardProject[];
+  name?: string;
+  summary?: ReturnType<typeof summarizeProjects>;
+  page: number;
+  pageCount: number;
+  offset: number;
 };
 
-export function DashboardContent({ projects, name }: { projects: Summary[]; name?: string }) {
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const quantity = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+
+function dashboardHref(page: number): '/dashboard#saved-projects' | `/dashboard?page=${number}#saved-projects` {
+  return page === 1 ? '/dashboard#saved-projects' : `/dashboard?page=${page}#saved-projects`;
+}
+
+export function DashboardContent({ projects, name, summary, page, pageCount, offset }: DashboardProps) {
   const { l, t, locale } = useLanguage();
-  const total = projects.reduce((sum, project) => sum + Number(project.total_cost ?? 0), 0);
-  const date = new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: 'Asia/Kolkata' });
-  const money = (value: number) => value ? l(`₹${(value / 100000).toFixed(1)}L`, `₹${(value / 100000).toFixed(1)} लाख`) : '—';
+  const date = new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
+  const projectLabel = l('Project', 'प्रोजेक्ट');
+  const areaLabel = l('Built-up area', 'निर्मित क्षेत्रफल');
+  const estimateLabel = l('Saved estimate', 'सहेजा गया अनुमान');
+  const dateLabel = l('Last updated', 'आखिरी बदलाव');
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10">
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.3em] text-brass">{t('dashboard')}</div>
-          <h1 className="mt-3 text-4xl font-semibold text-paper">{name ? l(`Welcome back, ${name}`, `स्वागत है, ${name}`) : t('login')}</h1>
-        </div>
-        <Link href="/projects/new" className="rounded-full bg-brass px-5 py-3 font-medium text-slate-950 transition hover:brightness-110">+ {t('newProject')}</Link>
-      </div>
-      <div className="mb-8 rounded-[28px] border border-brass/25 bg-brass/10 p-6">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+    <div className="buildspace-home dashboard-page">
+      <div className="home-container dashboard-container">
+        <header className="dashboard-masthead">
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-brass">{l('Your workspace', 'आपका कार्यक्षेत्र')}</div>
-            <div className="mt-2 text-3xl font-semibold text-paper">
-              {l(`${projects.length} saved ${projects.length === 1 ? 'estimate' : 'estimates'}`, `${projects.length} सहेजे गए अनुमान`)}
-            </div>
+            <h1>{t('dashboard')}</h1>
+            <p>{name ? l(`Welcome back, ${name}.`, `स्वागत है, ${name}।`) : l('Review your saved projects and estimates.', 'अपने सहेजे गए प्रोजेक्ट और लागत अनुमान देखें।')}</p>
           </div>
-          <Link href="/projects/new" className="rounded-full border border-brass/30 bg-slate-950/40 px-5 py-3 text-sm font-medium text-paper transition hover:border-brass/60">
-            {l('Start a fresh estimate', 'नया लागत अनुमान शुरू करें')}
+          <Link href="/projects/new" className="home-button home-button-accent">
+            <Plus size={18} aria-hidden="true" />{t('newProject')}
           </Link>
-        </div>
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {[[l('Saved projects', 'सहेजे गए प्रोजेक्ट'), String(projects.length)], [l('Projected total', 'अनुमानित कुल खर्च'), money(total)], [l('Supplier matches', 'मिलते-जुलते सप्लायर'), '—']].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-5 shadow-soft">
-            <div className="text-sm text-slate-400">{label}</div>
-            <div className="mt-3 text-3xl font-semibold text-paper">{value}</div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-10">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="text-lg font-medium text-paper">{l('Recent projects', 'हाल के प्रोजेक्ट')}</div>
-          <Link href="/projects/new" className="text-sm text-brass">{t('newProject')}</Link>
-        </div>
-        {projects.length ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {projects.map((project) => {
-              const area = project.inputs?.builtUpAreaSqFt ?? project.inputs?.area ?? 0;
-              return (
-                <div key={project.id} className="rounded-3xl border border-white/10 bg-slate-900/80 p-5 shadow-soft transition hover:border-brass/30">
-                  <div className="text-xl font-semibold text-paper" dir="auto">{project.name}</div>
-                  <div className="mt-2 text-sm text-slate-400">{Number(area).toLocaleString('en-IN')} {l('sq ft', 'वर्ग फुट')}</div>
-                  <div className="mt-5 text-3xl font-semibold text-brass">{money(Number(project.total_cost ?? 0))}</div>
-                  <div className="mt-4 text-xs uppercase tracking-[0.18em] text-slate-400">
-                    {l('Last edited', 'आखिरी बदलाव')} · {date.format(new Date(project.updated_at))}
-                  </div>
-                </div>
-              );
-            })}
+        </header>
+
+        {!summary ? (
+          <div className="dashboard-feedback">
+            <p role="alert">{l('Your saved projects could not be loaded.', 'आपके सहेजे गए प्रोजेक्ट लोड नहीं हो सके।')}</p>
+            <a className="home-text-link" href="/dashboard">{l('Try again', 'फिर कोशिश करें')} <ArrowRight size={16} aria-hidden="true" /></a>
           </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-white/15 bg-white/5 p-10 text-center text-slate-400">
-            {l('No estimates yet. Create your first project to see it here.', 'अभी कोई अनुमान नहीं है। पहला प्रोजेक्ट बनाएँ, फिर उसका अनुमान यहाँ दिखेगा।')}
-          </div>
+          <>
+            <section className="dashboard-overview" aria-labelledby="dashboard-estimate-heading">
+              <h2 id="dashboard-estimate-heading">{l('Estimate summary', 'लागत अनुमानों का सारांश')}</h2>
+              <dl className="dashboard-metrics">
+                <div className="dashboard-metric dashboard-metric-primary">
+                  <dt>{l('Combined estimate', 'कुल अनुमानित लागत')}</dt>
+                  <dd className="dashboard-metric-value">{summary.estimateCount ? money.format(summary.estimateTotal) : '—'}</dd>
+                  <dd className="dashboard-metric-detail">
+                    {summary.projectCount
+                      ? l(`Includes saved costs from ${summary.estimateCount} of ${summary.projectCount} projects.`, `${summary.projectCount} में से ${summary.estimateCount} प्रोजेक्ट के सहेजे गए लागत अनुमानों पर आधारित।`)
+                      : l('Save an estimate to see your total here.', 'कुल लागत यहाँ देखने के लिए एक अनुमान सहेजें।')}
+                  </dd>
+                </div>
+                <div className="dashboard-metric">
+                  <dt>{l('Saved projects', 'सहेजे गए प्रोजेक्ट')}</dt>
+                  <dd className="dashboard-metric-value">{quantity.format(summary.projectCount)}</dd>
+                  {summary.projectCount > 0 && <dd><a className="home-text-link" href="#saved-projects">{l('View projects', 'प्रोजेक्ट देखें')} <ArrowDown size={15} aria-hidden="true" /></a></dd>}
+                </div>
+                <div className="dashboard-metric">
+                  <dt>{l('Latest project update', 'प्रोजेक्ट का ताज़ा बदलाव')}</dt>
+                  <dd className="dashboard-metric-value dashboard-metric-date">
+                    {summary.latest?.updatedAt ? <time dateTime={summary.latest.updatedAt}>{date.format(new Date(summary.latest.updatedAt))}</time> : '—'}
+                  </dd>
+                  {summary.latest && <dd className="dashboard-metric-detail dashboard-latest-name" dir="auto">{summary.latest.name}</dd>}
+                </div>
+              </dl>
+            </section>
+
+            <section id="saved-projects" className="dashboard-projects" aria-labelledby="dashboard-projects-heading" tabIndex={-1}>
+              <header className="dashboard-projects-heading">
+                <h2 id="dashboard-projects-heading">{l('Saved projects', 'सहेजे गए प्रोजेक्ट')}</h2>
+                {projects.length > 0 && (
+                  <p>{l(
+                    `${quantity.format(offset + 1)}–${quantity.format(offset + projects.length)} of ${quantity.format(summary.projectCount)} · Most recently updated first`,
+                    `${quantity.format(summary.projectCount)} में से ${quantity.format(offset + 1)}–${quantity.format(offset + projects.length)} · ताज़ा बदलाव वाले पहले`,
+                  )}</p>
+                )}
+              </header>
+              {projects.length ? (
+                <div className="dashboard-project-panel">
+                  <div className="dashboard-project-columns" aria-hidden="true">
+                    <span>{projectLabel}</span>
+                    <div><span>{areaLabel}</span><span>{estimateLabel}</span><span>{dateLabel}</span></div>
+                  </div>
+                  <ul className="dashboard-project-list">
+                    {projects.map((project) => (
+                      <li className="dashboard-project" key={project.id}>
+                        <div className="dashboard-project-identity">
+                          <span className="dashboard-project-icon"><FolderClosed size={19} aria-hidden="true" /></span>
+                          <div>
+                            <h3 dir="auto">{project.name}</h3>
+                            {project.location && <p dir="auto">{project.location}</p>}
+                          </div>
+                        </div>
+                        <dl className="dashboard-project-data">
+                          <div>
+                            <dt>{areaLabel}</dt>
+                            <dd>{project.area ? `${quantity.format(project.area)} ${l('sq ft', 'वर्ग फुट')}` : '—'}</dd>
+                          </div>
+                          <div>
+                            <dt>{estimateLabel}</dt>
+                            <dd className="dashboard-project-cost">{project.estimate === null ? '—' : money.format(project.estimate)}</dd>
+                          </div>
+                          <div>
+                            <dt>{dateLabel}</dt>
+                            <dd>{project.updatedAt ? <time dateTime={project.updatedAt}>{date.format(new Date(project.updatedAt))}</time> : '—'}</dd>
+                          </div>
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
+                  {pageCount > 1 && (
+                    <nav className="dashboard-pagination" aria-label={l('Saved projects pages', 'सहेजे गए प्रोजेक्ट के पेज')}>
+                      {page > 1 && <Link href={dashboardHref(page - 1)} rel="prev" className="home-text-link"><ArrowLeft size={16} aria-hidden="true" />{l('Previous', 'पिछला')}</Link>}
+                      <span>{l(`Page ${page} of ${pageCount}`, `${pageCount} में से पेज ${page}`)}</span>
+                      {page < pageCount && <Link href={dashboardHref(page + 1)} rel="next" className="home-text-link">{l('Next', 'अगला')}<ArrowRight size={16} aria-hidden="true" /></Link>}
+                    </nav>
+                  )}
+                </div>
+              ) : (
+                <div className="dashboard-empty">
+                  <div className="dashboard-empty-copy">
+                    <h3>{l('No saved projects yet', 'अभी कोई प्रोजेक्ट सहेजा नहीं गया है')}</h3>
+                    <p>{l('Create a project and save the estimate to see its cost and built-up area here.', 'प्रोजेक्ट बनाएँ और अनुमान सहेजें। उसकी लागत और निर्मित क्षेत्रफल यहाँ दिखेंगे।')}</p>
+                    <Link href="/projects/new" className="home-text-link">{l('Start an estimate', 'लागत अनुमान शुरू करें')} <ArrowRight size={16} aria-hidden="true" /></Link>
+                  </div>
+                  <div className="dashboard-empty-image">
+                    <Image src="/images/buildspace/kota-home.webp" alt="" fill sizes="(max-width: 620px) 100vw, 355px" />
+                  </div>
+                </div>
+              )}
+            </section>
+          </>
         )}
       </div>
     </div>
