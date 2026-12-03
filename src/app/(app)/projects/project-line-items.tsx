@@ -11,7 +11,7 @@ const quantity = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 export function ProjectLineItems({ items }: { items: LineItem[] }) {
   const { l, locale } = useLanguage();
   return (
-    <details className="mt-2 border-t border-white/10">
+    <details className="estimate-line-items mt-2 border-t border-white/10">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-brass [&::-webkit-details-marker]:hidden">
         {l('View line items', 'मदवार खर्च देखें')} <ChevronDown size={16} aria-hidden="true" />
       </summary>

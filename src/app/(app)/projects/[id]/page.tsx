@@ -5,6 +5,8 @@ import { readSavedProject } from '@/lib/saved-project';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthPageHref } from '@/lib/tool-return';
 import { ProjectEditor } from '../project-editor';
+import '../../../home.css';
+import './saved-estimate.css';
 
 export default async function SavedProjectPage({ params }: { params: { id: string } }) {
   const { id } = params;

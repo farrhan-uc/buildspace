@@ -184,5 +184,5 @@ export async function downloadEstimatePdf(project: ProjectInput, estimate: Estim
     [pdfFont]: { normal: fontUrl('noto-sans-devanagari-regular'), bold: fontUrl('noto-sans-devanagari-bold') },
   });
   const name = project.projectName.normalize().trim().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').slice(0, 80).replace(/^-+|-+$/g, '');
-  await pdfMake.createPdf(createEstimateDocument(project, estimate, locale)).download(`${name || 'project'}-estimate.pdf`);
+  await pdfMake.createPdf(createEstimateDocument(project, estimate, locale)).download(`${name || 'project'}-estimate-${locale}.pdf`);
 }
