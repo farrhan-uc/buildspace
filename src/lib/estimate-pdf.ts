@@ -1,19 +1,45 @@
-import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { Content, CustomTableLayout, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { EstimateResult, ProjectInput, StageResult } from '@/engine';
+import { cpwdBenchmarkUrl, kotaSupplierUrl, rajasthanBuildingRatesUrl } from '@/engine/rates';
 import { estimateItemName, estimateItemUnit, estimateStageName } from './estimate-language';
 import type { Locale } from './i18n';
 
-const palette = { ink: '#253128', muted: '#546052', forest: '#26392d', rust: '#a3432d', paper: '#f4efe4' };
+const palette = {
+  ink: '#253128', muted: '#546052', forest: '#26392d', rust: '#a3432d',
+  paper: '#f4efe4', line: '#ded8c9', alternate: '#faf8f2', white: '#ffffff',
+};
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const numbers = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const pdfFont = 'BuildSpaceSans';
+const pageInset = 38;
+// Matches the DraftingCompass mark in the site's header.
+const logoMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
+  <rect width="36" height="36" rx="9" fill="${palette.rust}"/>
+  <g transform="translate(7 7) scale(.92)" fill="none" stroke="#fff8e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m12.99 6.74 1.93 3.44 M19.136 12a10 10 0 0 1-14.271 0 M21 21l-2.16-3.84 M3 21l8.02-14.26"/>
+    <circle cx="12" cy="5" r="2"/>
+  </g>
+</svg>`;
+const ledgerLayout: CustomTableLayout = {
+  hLineWidth: () => .5,
+  hLineColor: () => palette.line,
+  vLineWidth: () => 0,
+  paddingLeft: () => 8,
+  paddingRight: () => 8,
+  paddingTop: () => 5,
+  paddingBottom: () => 5,
+  fillColor: (row) => row % 2 === 0 ? palette.alternate : palette.white,
+};
 
 export function createEstimateDocument(project: ProjectInput, estimate: EstimateResult, locale: Locale, date = new Date()): TDocumentDefinitions {
   const l = (en: string, hi: string) => locale === 'hi' ? hi : en;
   const unit = (key: string) => estimateItemUnit(key, locale);
   const money = (value: number) => rupees.format(value);
   const qty = (value: number) => numbers.format(value);
+  const areaUnit = l('sq ft', 'वर्ग फुट');
   const title = l('Construction estimate', 'निर्माण लागत अनुमान');
+  const reportName = project.projectName.trim() || l('Untitled project', 'बिना नाम का प्रोजेक्ट');
+  const shortReportName = Array.from(reportName).length > 48 ? `${Array.from(reportName).slice(0, 47).join('')}…` : reportName;
   const dateText = new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
     dateStyle: 'medium',
     timeZone: 'Asia/Kolkata',
@@ -37,7 +63,7 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
     [l('Rate region', 'दर का क्षेत्र'), project.region || '-'],
     [l('Building type', 'भवन का प्रकार'), building],
     [l('Structure', 'ढाँचा'), project.structureType === 'rcc' ? l('RCC', 'आरसीसी') : l('Load bearing', 'भार उठाने वाली दीवारें')],
-    [l('Plot area', 'प्लॉट का क्षेत्रफल'), `${qty(project.plotAreaSqFt)} ${unit('sqft')}`],
+    [l('Plot area', 'प्लॉट का क्षेत्रफल'), `${qty(project.plotAreaSqFt)} ${areaUnit}`],
     [l('Floors and floor height', 'मंज़िलें और ऊँचाई'), `${qty(project.floors)} / ${qty(project.floorHeight)} ${l('ft', 'फुट')}`],
     [l('Quality tier', 'फिनिशिंग का स्तर'), quality],
     [l('Labour model', 'काम का तरीका'), labour],
@@ -47,30 +73,30 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
     [l('Doors and windows', 'दरवाज़े और खिड़कियाँ'), `${qty(project.doorCount)} / ${qty(project.windowCount)}`],
   ];
   const items = estimate.stages.flatMap(({ items }) => items);
-  const materialTotal = items.reduce((sum, item) => sum + item.materialCost, 0);
-  const labourTotal = items.reduce((sum, item) => sum + item.labourCost, 0);
-  const allowances = estimate.projectTotal - estimate.totalBeforeModifiers;
+  const materialTotal = Math.round(items.reduce((sum, item) => sum + item.materialCost, 0) * 100);
+  const labourTotal = Math.round(items.reduce((sum, item) => sum + item.labourCost, 0) * 100);
+  const directTotal = (materialTotal + labourTotal) / 100;
+  const allowances = estimate.projectTotal - directTotal;
   const costRows: [string, number][] = [
-    [l('Material cost', 'सामग्री का खर्च'), materialTotal],
-    [l('Labour cost', 'मज़दूरी का खर्च'), labourTotal],
-    [l('Subtotal before allowances', 'अतिरिक्त खर्चों से पहले की लागत'), estimate.totalBeforeModifiers],
+    [l('Material cost', 'सामग्री का खर्च'), materialTotal / 100],
+    [l('Labour cost', 'मज़दूरी का खर्च'), labourTotal / 100],
+    [l('Subtotal before allowances', 'अतिरिक्त खर्चों से पहले की लागत'), directTotal],
     [l('GST, contractor profit and contingency', 'जीएसटी, ठेकेदार का मुनाफ़ा और आकस्मिक खर्च'), allowances],
-    [l('Estimated project total', 'कुल अनुमानित लागत'), estimate.projectTotal],
   ];
 
   function metric(label: string, value: string): TableCell {
     return {
-      fillColor: palette.forest,
-      margin: [8, 9, 8, 9],
+      fillColor: palette.paper,
+      margin: [8, 9, 8, 8],
       stack: [
-        { text: label, color: '#e8ece4', fontSize: 9, margin: [0, 0, 0, 4] },
-        { text: value, color: '#ffffff', fontSize: 15, bold: true },
+        { text: label, style: 'small', margin: [0, 0, 0, 4] },
+        { text: value, color: palette.forest, fontSize: 17, bold: true },
       ],
     };
   }
 
   function detailCell([label, value]: [string, string]): TableCell {
-    return { margin: [2, 2, 7, 3], stack: [
+    return { margin: [2, 5, 7, 4], stack: [
       { text: label, color: palette.muted, fontSize: 8 },
       { text: value, bold: true, margin: [0, 2, 0, 0] },
     ] };
@@ -106,73 +132,123 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
     });
     return {
       unbreakable: true,
-      margin: [0, 0, 0, 15],
+      margin: [0, 0, 0, 14],
       stack: [
         { columns: [
-          { width: '*', text: `${String(index + 1).padStart(2, '0')}  ${estimateStageName(stage, locale)}`, style: 'stageTitle' },
+          { width: '*', text: [
+            { text: `${String(index + 1).padStart(2, '0')}  `, color: palette.rust },
+            { text: estimateStageName(stage, locale) },
+          ], style: 'stageTitle' },
           { width: 'auto', text: money(stage.subtotal), style: 'stageTitle' },
         ], columnGap: 10 },
-        { text: `${l('Estimated range', 'अनुमानित लागत सीमा')}: ${money(stage.range.min)} - ${money(stage.range.max)}`, style: 'small', margin: [0, 2, 0, 5] },
+        { text: `${l('Estimated range', 'अनुमानित लागत सीमा')}  ${money(stage.range.min)} – ${money(stage.range.max)}`, style: 'small', margin: [0, 2, 0, 5] },
         {
-          layout: 'lightHorizontalLines',
+          layout: ledgerLayout,
           fontSize: 9,
-          table: { widths: ['*', 67, 88, 88, 77], headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, body: [headers, ...rows] },
+          table: { widths: ['*', 59, 82, 82, 74], headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, body: [headers, ...rows] },
         },
       ],
     };
   }
 
   return {
-    info: { title: `${title} | ${project.projectName}`, author: 'BuildSpace' },
+    info: { title: `${title} | ${reportName}`, author: 'BuildSpace' },
     pageSize: 'A4',
-    pageMargins: [36, 54, 36, 42],
+    pageMargins: [pageInset, 76, pageInset, 47],
     defaultStyle: { font: pdfFont, fontSize: 10, color: palette.ink, lineHeight: 1.15 },
     styles: {
-      title: { fontSize: 25, bold: true, color: palette.forest },
-      projectName: { fontSize: 15, bold: true },
-      sectionTitle: { fontSize: 15, bold: true, color: palette.forest, margin: [0, 17, 0, 6] },
+      title: { fontSize: 23, bold: true, color: palette.forest },
+      projectName: { fontSize: 30, color: palette.forest, bold: true, lineHeight: 1.1 },
+      sectionTitle: { fontSize: 15, bold: true, color: palette.forest, margin: [0, 19, 0, 7] },
       stageTitle: { fontSize: 12, bold: true, color: palette.forest },
       small: { fontSize: 8, color: palette.muted },
     },
-    header: {
-      margin: [36, 24, 36, 0],
-      columns: [{ text: 'BUILDSPACE', bold: true, color: palette.rust, fontSize: 9 }, { text: dateText, alignment: 'right', style: 'small' }],
-    },
-    footer: (page, pageCount) => ({
-      margin: [36, 12, 36, 0],
-      columns: [{ text: title, style: 'small' }, { text: `${page} / ${pageCount}`, style: 'small', alignment: 'right' }],
+    header: (_page, _count, size) => ({
+      margin: [pageInset, 23, pageInset, 0],
+      stack: [
+        { columns: [
+          { width: 31, svg: logoMark, fit: [31, 31] },
+          { width: '*', text: 'BuildSpace', margin: [8, 4, 0, 0], bold: true, fontSize: 17, color: palette.forest },
+          { width: 'auto', text: dateText, margin: [0, 7, 0, 0], fontSize: 10, color: palette.muted },
+        ] },
+        { margin: [0, 9, 0, 0], canvas: [{ type: 'line', x1: 0, y1: 0, x2: size.width - pageInset * 2, y2: 0, lineWidth: .6, lineColor: palette.line }] },
+      ],
+    }),
+    footer: (page, pageCount, size) => ({
+      margin: [pageInset, 8, pageInset, 0],
+      stack: [
+        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: size.width - pageInset * 2, y2: 0, lineWidth: .6, lineColor: palette.line }] },
+        { margin: [0, 7, 0, 0], columns: [{ text: shortReportName, style: 'small' }, { text: `${page} / ${pageCount}`, style: 'small', alignment: 'right' }] },
+      ],
     }),
     content: [
-      { text: title, style: 'title' },
-      { text: project.projectName, style: 'projectName', margin: [0, 3, 0, 12] },
+      { text: title, color: palette.rust, bold: true, fontSize: 11, margin: [0, 19, 0, 4] },
+      { text: reportName, style: 'projectName', margin: [0, 0, 0, 16] },
       {
         layout: 'noBorders',
         table: { widths: ['*', '*', '*'], body: [[
           metric(l('Estimated total', 'कुल अनुमानित लागत'), money(estimate.projectTotal)),
           metric(l('Cost per sq ft', 'प्रति वर्ग फुट लागत'), money(estimate.perSqFt)),
-          metric(l('Built-up area', 'निर्मित क्षेत्रफल'), `${qty(project.builtUpAreaSqFt)} ${unit('sqft')}`),
+          metric(l('Built-up area', 'निर्मित क्षेत्रफल'), `${qty(project.builtUpAreaSqFt)} ${areaUnit}`),
         ]] },
       },
       { text: l('Project details', 'प्रोजेक्ट की जानकारी'), style: 'sectionTitle' },
       {
-        layout: 'lightHorizontalLines',
+        layout: ledgerLayout,
         table: { widths: ['*', '*'], body: Array.from({ length: details.length / 2 }, (_, row) => details.slice(row * 2, row * 2 + 2).map(detailCell)) },
       },
-      { text: l('Cost summary', 'लागत का सारांश'), style: 'sectionTitle' },
+      { text: l('Basis of estimate', 'अनुमान का आधार'), style: 'sectionTitle' },
       {
-        layout: 'lightHorizontalLines',
-        table: { widths: ['*', 'auto'], body: costRows.map(([label, value], index) => [
-          { text: label, bold: index === costRows.length - 1 },
-          { text: money(value), alignment: 'right', bold: index === costRows.length - 1 },
-        ]) },
+        text: project.targetRatePerSqFt
+          ? l('The item breakdown is adjusted to the project’s target budget. Unit rates shown are budget allocations. The item-rate estimate below uses the reference rates and your overrides.',
+            'मदवार खर्च प्रोजेक्ट के लक्ष्य बजट के अनुसार बाँटा गया है। दिखाई गई इकाई दरें बजट आवंटन हैं। नीचे का मदवार दर अनुमान संदर्भ दरों और आपके बदलावों पर आधारित है।')
+          : l('The estimate uses indicative Kota/Rajasthan rates, with any rates edited for this project. Prices can vary by specification, quantity, delivery and site conditions.',
+            'अनुमान कोटा/राजस्थान की संदर्भ दरों और इस प्रोजेक्ट में बदली गई दरों पर आधारित है। ग्रेड, मात्रा, ढुलाई और साइट के अनुसार कीमतें बदल सकती हैं।'),
+        color: palette.muted,
+        margin: [0, 0, 0, 8],
       },
-      {
-        text: `${l('GST', 'जीएसटी')} ${qty(estimate.modifiers.gstPercent)}%  |  ${l('Contractor profit', 'ठेकेदार का मुनाफ़ा')} ${qty(estimate.modifiers.contractorProfitPercent)}%  |  ${l('Contingency', 'आकस्मिक खर्च')} ${qty(estimate.modifiers.contingencyPercent)}%`,
-        style: 'small',
-        margin: [0, 6, 0, 0],
-      },
+      ...(project.targetRatePerSqFt ? [{
+        text: `${l('Item-rate estimate', 'मदवार दर अनुमान')}  ${money(estimate.itemRatePerSqFt)} / ${areaUnit}`,
+        bold: true, color: palette.forest,
+      }] : []),
       { text: l('Stage-by-stage estimate', 'चरणवार लागत अनुमान'), style: 'title', pageBreak: 'before', margin: [0, 0, 0, 13] },
       ...estimate.stages.map(stageBlock),
+      {
+        unbreakable: true,
+        stack: [
+          { text: l('Final cost summary', 'अंतिम लागत सारांश'), style: 'title', margin: [0, 4, 0, 9] },
+          {
+            layout: ledgerLayout,
+            table: { widths: ['*', 'auto'], body: [
+              ...costRows.map(([label, value]): TableCell[] => [
+                { text: label }, { text: money(value), alignment: 'right', bold: true },
+              ]),
+              [
+                { text: l('Estimated project total', 'कुल अनुमानित लागत'), fillColor: palette.forest, color: palette.white, bold: true, fontSize: 12 },
+                { text: money(estimate.projectTotal), fillColor: palette.forest, color: palette.white, bold: true, fontSize: 12, alignment: 'right' },
+              ],
+            ] },
+          },
+          {
+            text: `${l('GST', 'जीएसटी')} ${qty(estimate.modifiers.gstPercent)}%  |  ${l('Contractor profit', 'ठेकेदार का मुनाफ़ा')} ${qty(estimate.modifiers.contractorProfitPercent)}%  |  ${l('Contingency', 'आकस्मिक खर्च')} ${qty(estimate.modifiers.contingencyPercent)}%`,
+            style: 'small', margin: [0, 7, 0, 0],
+          },
+        ],
+      },
+      {
+        unbreakable: true,
+        margin: [0, 12, 0, 0],
+        stack: [
+          { text: l('Rate references', 'दर के संदर्भ'), bold: true, fontSize: 9, margin: [0, 0, 0, 3] },
+          { style: 'small', text: [
+            { text: l('Rajasthan PWD Building BSR 2026', 'राजस्थान पीडब्ल्यूडी भवन दर सूची 2026'), link: rajasthanBuildingRatesUrl, color: palette.rust },
+            '  •  ',
+            { text: l('Kota supplier price ranges', 'कोटा आपूर्तिकर्ता दरें'), link: kotaSupplierUrl, color: palette.rust },
+            '  •  ',
+            { text: l('CPWD 2025 area-rate benchmark', 'सीपीडब्ल्यूडी 2025 क्षेत्रफल दर संदर्भ'), link: cpwdBenchmarkUrl, color: palette.rust },
+          ] },
+        ],
+      },
     ],
   };
 }

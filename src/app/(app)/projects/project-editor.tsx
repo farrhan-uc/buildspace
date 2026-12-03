@@ -321,8 +321,8 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
                 />
                 <span id="target-rate-help" className="mt-1 block text-sm text-muted">
                   {l(
-                    `The default is ${formatCurrency(defaultTargetRatePerSqFt)} per sq ft, including allowances. Clear this field to calculate from item rates.`,
-                    `डिफ़ॉल्ट दर ${formatCurrency(defaultTargetRatePerSqFt)} प्रति वर्ग फुट है, जिसमें अतिरिक्त खर्च शामिल हैं। मदवार दरों से गणना के लिए इसे खाली छोड़ें।`,
+                    `The default target is ${formatCurrency(defaultTargetRatePerSqFt)} per sq ft. The item-rate estimate is ${formatCurrency(estimate.itemRatePerSqFt)} per sq ft with allowances. Clear the target to use item rates.`,
+                    `डिफ़ॉल्ट लक्ष्य ${formatCurrency(defaultTargetRatePerSqFt)} प्रति वर्ग फुट है। अतिरिक्त खर्चों सहित मदवार दरों से अनुमान ${formatCurrency(estimate.itemRatePerSqFt)} प्रति वर्ग फुट है। मदवार अनुमान अपनाने के लिए लक्ष्य खाली छोड़ें।`,
                   )}
                 </span>
               </label>

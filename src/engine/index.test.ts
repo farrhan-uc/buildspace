@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildEstimate, defaultProject, getBillOfMaterials } from './index';
+import { defaultTargetRatePerSqFt } from './rates';
 
 describe('BuildSpace estimation engine', () => {
-  it('matches the documented 1,000 sq ft G+0 reference range', () => {
+  it('keeps the 1,000 sq ft Kota reference within a practical item-rate range', () => {
     const estimate = buildEstimate({
       ...defaultProject,
       projectName: 'Reference 1k House',
@@ -12,9 +13,26 @@ describe('BuildSpace estimation engine', () => {
       region: 'Kota',
     });
 
-    expect(estimate.projectTotal).toBeGreaterThan(12_500_000);
-    expect(estimate.projectTotal).toBeLessThan(18_000_000);
+    expect(estimate.projectTotal).toBeGreaterThan(1_600_000);
+    expect(estimate.projectTotal).toBeLessThan(2_000_000);
     expect(estimate.stages).toHaveLength(13);
+    const excavation = estimate.stages[0].items.find((item) => item.itemId === 'site-earthwork');
+    expect(excavation?.labourRate).toBeLessThan(15);
+    const rebar = estimate.stages[1].items.find((item) => item.itemId === 'footing-steel');
+    expect(rebar?.materialRate).toBe(63);
+    expect(rebar?.labourRate).toBe(13);
+  });
+
+  it('shows the item-rate comparison while respecting a budget and rate overrides', () => {
+    const inputs = { ...defaultProject, targetRatePerSqFt: defaultTargetRatePerSqFt };
+    const budget = buildEstimate(inputs);
+    const itemRates = buildEstimate({ ...inputs, targetRatePerSqFt: undefined });
+    const override = buildEstimate(inputs, { steel_tmt: 75 });
+
+    expect(budget.projectTotal).toBe(1_500_000);
+    expect(budget.itemRatePerSqFt).toBe(itemRates.perSqFt);
+    expect(override.itemRatePerSqFt).toBeGreaterThan(budget.itemRatePerSqFt);
+    expect(override.projectTotal).toBe(budget.projectTotal);
   });
 
   it('keeps every line item internally consistent', () => {
