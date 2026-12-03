@@ -17,10 +17,13 @@ describe('saved estimates', () => {
 
     expect(project.savedTotal).toBe(2100000);
     expect(project.draft.project).toMatchObject({
-      projectName: 'Roof extension', builtUpAreaSqFt: 1200, region: 'Jaipur', qualityTier: 'Premium', labourModel: 'labour_only',
+      projectName: 'Roof extension', builtUpAreaSqFt: 1200, targetRatePerSqFt: 1500, region: 'Jaipur', qualityTier: 'Premium', labourModel: 'labour_only',
     });
     expect(project.draft.modifiers.gstPercent).toBe(9);
-    expect(buildEstimate(project.draft.project, project.draft.overrides, project.draft.modifiers).stages).toHaveLength(13);
+    const estimate = buildEstimate(project.draft.project, project.draft.overrides, project.draft.modifiers);
+    expect(estimate.stages).toHaveLength(13);
+    expect(estimate.perSqFt).toBe(1500);
+    expect(estimate.projectTotal).toBe(1800000);
   });
 
   it('round-trips editable inputs, allowances and custom material rates in the same record shape', () => {
@@ -36,7 +39,9 @@ describe('saved estimates', () => {
 
     const noQuote = { ...draft, project: { ...draft.project, targetRatePerSqFt: undefined } };
     const afterEdit = JSON.parse(JSON.stringify(writeSavedInputs(noQuote, 0, inputs)));
-    expect(afterEdit).not.toHaveProperty('targetRatePerSqFt');
-    expect(readSavedProject({ id: 'same-project', name: 'Courtyard', inputs: afterEdit, updated_at: null, total_cost: 1 }).savedTotal).toBe(0);
+    expect(afterEdit.targetRatePerSqFt).toBeNull();
+    const recalculated = readSavedProject({ id: 'same-project', name: 'Courtyard', inputs: afterEdit, updated_at: null, total_cost: 1 });
+    expect(recalculated.savedTotal).toBe(0);
+    expect(recalculated.draft.project.targetRatePerSqFt).toBeUndefined();
   });
 });

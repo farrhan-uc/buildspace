@@ -1,3 +1,5 @@
+export const defaultTargetRatePerSqFt = 1500;
+
 export type RateRecord = {
   materialKey: string;
   region: string;

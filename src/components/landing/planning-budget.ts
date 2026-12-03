@@ -1,9 +1,10 @@
 import { buildEstimate } from '../../engine';
+import { defaultTargetRatePerSqFt } from '../../engine/rates';
 import { constructionPhases, constructionStages } from './content';
 
 export const minimumArea = 200;
 export const maximumArea = 20000;
-export const exampleRate = 1500;
+export const exampleRate = defaultTargetRatePerSqFt;
 export const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 export const quantityFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 export const rateFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });

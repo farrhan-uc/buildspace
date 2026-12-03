@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useStore } from 'zustand';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { estimateStageName, hindiBillUnits, hindiVolatility } from '@/lib/estimate-language';
 import type { BillOfMaterials } from '@/engine';
-import { defaultRates } from '@/engine/rates';
+import { defaultRates, defaultTargetRatePerSqFt } from '@/engine/rates';
 import { projectPath } from '@/lib/project-path';
 import { createProjectStore, useProjectStore } from '@/lib/project-store';
 import type { SavedProject } from '@/lib/saved-project';
@@ -55,6 +55,7 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
   const [snapshot, setSnapshot] = useState(saved);
   const projectId = useRef(saved?.id);
   const [saving, setSaving] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState<'preparing' | 'failed'>();
   const [saveStatus, setSaveStatus] = useState<'invalid' | 'expired' | 'error' | 'conflict' | 'saved'>();
   const saveMessages = {
     invalid: l("Add a project name and built-up area greater than zero.", "प्रोजेक्ट का नाम और शून्य से बड़ा निर्मित क्षेत्रफल भरें।"),
@@ -92,6 +93,18 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
     }
   }
 
+  async function downloadPdf() {
+    if (pdfStatus === 'preparing') return;
+    setPdfStatus('preparing');
+    try {
+      const { downloadEstimatePdf } = await import('@/lib/estimate-pdf');
+      await downloadEstimatePdf(project, estimate, locale);
+      setPdfStatus(undefined);
+    } catch {
+      setPdfStatus('failed');
+    }
+  }
+
   function restoreInputs() {
     if (snapshot) setDraft(snapshot.draft);
     else resetDefault();
@@ -112,6 +125,18 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-3">
           <button type="button" onClick={saveProject} disabled={saving || saveStatus === 'conflict'} className="min-h-11 rounded-full bg-brass px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-60">{saving ? t('saving') : snapshot ? l('Save changes', 'बदलाव सहेजें') : l("Save estimate", "अनुमान सहेजें")}</button>
+          {snapshot && (
+            <button
+              type="button"
+              onClick={downloadPdf}
+              disabled={saving || pdfStatus === 'preparing' || project.builtUpAreaSqFt <= 0 || !Number.isFinite(estimate.projectTotal)}
+              aria-busy={pdfStatus === 'preparing'}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brass/50 bg-brass/10 px-4 py-2 text-sm font-medium text-paper transition hover:border-brass hover:bg-brass/20 disabled:opacity-60"
+            >
+              <Download size={16} aria-hidden="true" />
+              {pdfStatus === 'preparing' ? l('Preparing PDF…', 'PDF बन रही है…') : l('Download PDF', 'PDF डाउनलोड करें')}
+            </button>
+          )}
           <button
           type="button"
           onClick={restoreInputs}
@@ -132,6 +157,11 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
             <Link href={getAuthPageHref('/login', saved && projectPath(saved.id))} className="ml-2 inline-block font-semibold text-brass underline">{t('signIn')}</Link>
           )}
         </div>
+      )}
+      {pdfStatus === 'failed' && (
+        <p className="mb-5 max-w-2xl rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-paper" role="alert">
+          {l('The estimate PDF could not be downloaded. Try again.', 'अनुमान की PDF डाउनलोड नहीं हो सकी। फिर कोशिश करें।')}
+        </p>
       )}
 
       <fieldset aria-labelledby="project-editor-heading" className="min-w-0" disabled={saving} onChangeCapture={() => { if (saveStatus === 'saved') setSaveStatus(undefined); }}>
@@ -233,7 +263,10 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
                 />
                 <span id="target-rate-help" className="mt-1 block text-sm text-muted">
-                  {l("Includes taxes and other modifiers. Scales all stages for this estimate. Clear to use calculated costs.", "इस दर में कर और दूसरे अतिरिक्त खर्च शामिल हैं। इससे सभी चरणों का अनुमान बदलता है। गणना से निकली लागत देखने के लिए इसे खाली छोड़ें।")}
+                  {l(
+                    `The default is ${formatCurrency(defaultTargetRatePerSqFt)} per sq ft, including allowances. Clear this field to calculate from item rates.`,
+                    `डिफ़ॉल्ट दर ${formatCurrency(defaultTargetRatePerSqFt)} प्रति वर्ग फुट है, जिसमें अतिरिक्त खर्च शामिल हैं। मदवार दरों से गणना के लिए इसे खाली छोड़ें।`,
+                  )}
                 </span>
               </label>
 

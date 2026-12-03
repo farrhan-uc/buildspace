@@ -2,40 +2,9 @@
 
 import { ChevronDown } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
+import { estimateItemName, estimateItemUnit } from '@/lib/estimate-language';
 import type { LineItem } from '@/engine';
 
-const names: Readonly<Record<string, string>> = {
-  'site-clearing': 'साइट की सफ़ाई और निशानदेही',
-  'site-earthwork': 'मिट्टी का काम और खुदाई',
-  'footing-pcc': 'सादे कंक्रीट की परत',
-  'footing-steel': 'फुटिंग की सरिया',
-  'footing-formwork': 'फुटिंग की शटरिंग',
-  'plinth-beam': 'प्लिंथ बीम और नमी-रोधी परत',
-  'plinth-filling': 'भराई और दबाकर जमाना',
-  'column-concrete': 'कॉलम और बीम का कंक्रीट',
-  'column-steel': 'ढाँचे की सरिया',
-  'slab-concrete': 'स्लैब का कंक्रीट',
-  'slab-steel': 'स्लैब की सरिया',
-  'masonry-bricks': 'ईंट या ब्लॉक की चिनाई',
-  'masonry-mortar': 'चिनाई का मसाला और जोड़ भरना',
-  'plaster-internal': 'अंदर का प्लास्टर',
-  'plaster-external': 'बाहर का प्लास्टर',
-  'floor-tiles': 'फ़र्श की टाइलें',
-  'dado-wall': 'दीवार की टाइलें और स्कर्टिंग',
-  'door-frames': 'दरवाज़े की चौखटें और पल्ले',
-  windows: 'खिड़कियाँ और फिटिंग',
-  'plumbing-pipes': 'सीपीवीसी पाइप और फिटिंग',
-  'plumbing-fixtures': 'बाथरूम की फिटिंग और पानी की टंकी',
-  'electrical-wiring': 'छिपी ताँबे की वायरिंग',
-  'electrical-switchgear': 'स्विच, एमसीबी और डिस्ट्रीब्यूशन बोर्ड',
-  'painting-putty': 'पुट्टी और प्राइमर',
-  'painting-finish': 'अंदर और बाहर का पेंट',
-  'misc-railings': 'रेलिंग, गेट और मुंडेर',
-  'misc-waterproof': 'छत की वॉटरप्रूफिंग',
-};
-const units: Readonly<Record<string, string>> = {
-  sqft: 'वर्ग फुट', cft: 'घन फुट', kg: 'किलो', nos: 'नग', bag: 'बैग', m: 'मीटर', set: 'सेट', litre: 'लीटर',
-};
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 const quantity = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 
@@ -48,11 +17,11 @@ export function ProjectLineItems({ items }: { items: LineItem[] }) {
       </summary>
       <ul className="space-y-2 pb-1">
         {items.map((item) => {
-          const unit = locale === 'hi' ? units[item.unit] ?? item.unit : item.unit;
+          const unit = estimateItemUnit(item.unit, locale);
           return (
             <li key={item.itemId} className="rounded-lg bg-slate-950/60 p-3 text-xs">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm font-medium text-paper">{locale === 'hi' ? names[item.itemId] ?? item.name : item.name}</p>
+                <p className="text-sm font-medium text-paper">{estimateItemName(item, locale)}</p>
                 <p className="font-semibold text-brass" aria-label={l(`Item total: ${currency.format(item.total)}`, `मद का कुल खर्च: ${currency.format(item.total)}`)}>{currency.format(item.total)}</p>
               </div>
               <dl className="mt-2 grid grid-cols-2 gap-2 text-slate-300">

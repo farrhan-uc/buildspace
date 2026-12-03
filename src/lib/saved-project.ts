@@ -1,5 +1,5 @@
 import { defaultModifiers, defaultProject, type ProjectInput, type ProjectSettings } from '../engine';
-import { defaultRates } from '../engine/rates';
+import { defaultRates, defaultTargetRatePerSqFt } from '../engine/rates';
 
 export type ProjectDraft = {
   project: ProjectInput;
@@ -100,11 +100,15 @@ export function readSavedEstimateTotal(inputs: unknown, columnTotal: unknown) {
 export function readSavedProject(row: SavedProjectRow): SavedProject {
   const inputs = projectRecord(row.inputs);
   const settings = projectRecord(inputs.estimateSettings);
+  const draft = readProjectDraft(inputs, settings.modifiers ?? row.modifiers ?? inputs.modifiers, settings.overrides ?? inputs.overrides, row);
+  if (inputs.targetRatePerSqFt !== null && draft.project.targetRatePerSqFt === undefined) {
+    draft.project.targetRatePerSqFt = defaultTargetRatePerSqFt;
+  }
   return {
     id: row.id,
     revision: row.updated_at,
     savedTotal: readSavedEstimateTotal(inputs, row.total_cost),
-    draft: readProjectDraft(inputs, settings.modifiers ?? row.modifiers ?? inputs.modifiers, settings.overrides ?? inputs.overrides, row),
+    draft,
   };
 }
 
@@ -113,6 +117,7 @@ export function writeSavedInputs(draft: ProjectDraft, totalCost: number, previou
   return {
     ...inputs,
     ...draft.project,
+    targetRatePerSqFt: draft.project.targetRatePerSqFt ?? null,
     ...(Object.hasOwn(inputs, 'area') && { area: draft.project.builtUpAreaSqFt }),
     estimateSettings: {
       ...projectRecord(inputs.estimateSettings),
