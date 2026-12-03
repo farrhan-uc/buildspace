@@ -1,0 +1,123 @@
+.stages-workspace {
+  padding-top: clamp(1.15rem, 3.2vw, 3.4rem);
+}
+.stages-intro {
+  display: grid;
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
+  overflow: clip;
+  border: 1px solid var(--home-line);
+  border-radius: 20px;
+  background: var(--home-surface);
+}
+.stages-intro-copy {
+  align-self: center;
+  padding: clamp(1.5rem, 4vw, 4.2rem);
+}
+.stages-intro-copy .home-eyebrow {
+  margin-bottom: clamp(.85rem, 2vw, 1.4rem);
+}
+.stages-intro h1 {
+  max-width: 10ch;
+  font-size: clamp(2.65rem, 5.55vw, 5.6rem);
+  font-weight: 500;
+  line-height: .99;
+  letter-spacing: -.063em;
+  text-wrap: initial;
+}
+.stages-intro h1 em {
+  display: block;
+  margin-top: .11em;
+}
+html[lang="hi"] .stages-intro h1 {
+  max-width: 15ch;
+  font-size: clamp(2.45rem, 5vw, 5.25rem);
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+.stages-intro-description {
+  max-width: 35ch;
+  margin-top: clamp(1rem, 2.2vw, 1.75rem);
+  color: var(--home-muted);
+  font-size: clamp(.98rem, 1.35vw, 1.12rem);
+  line-height: 1.6;
+}
+.stages-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1.1rem;
+  margin-top: clamp(1.25rem, 2.6vw, 2rem);
+}
+.stages-intro-actions .home-button {
+  max-width: 100%;
+  white-space: normal;
+}
+.stages-intro-actions .home-text-link:hover svg {
+  transform: translateY(3px);
+}
+.stages-intro-figure {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 24rem;
+  overflow: hidden;
+  margin: 0;
+  background: #ad8763;
+}
+.stages-intro-figure img {
+  object-fit: cover;
+  object-position: 58% center;
+  animation: home-image-enter .9s var(--home-ease) both;
+}
+.stages-intro-figure figcaption {
+  position: absolute;
+  inset-inline-start: clamp(.8rem, 2.4vw, 1.8rem);
+  inset-block-end: clamp(.8rem, 2.4vw, 1.8rem);
+  max-width: calc(100% - 1.6rem);
+  padding: .5rem .76rem;
+  border-radius: 6px;
+  background: rgb(32 43 35 / 90%);
+  color: var(--home-surface);
+  font-size: .79rem;
+  font-weight: 600;
+}
+.stages-workspace .home-planning-tools {
+  margin-top: clamp(1.1rem, 2.6vw, 2.25rem);
+}
+.stages-workspace .home-estimator {
+  border-radius: 20px;
+}
+.stages-workspace .home-estimator-layout {
+  width: 100%;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  padding: clamp(1.5rem, 4.6vw, 4rem);
+}
+.stages-workspace .home-build-guide {
+  padding-top: clamp(3rem, 5.8vw, 5.5rem);
+}
+@media (max-width: 860px) {
+  .stages-intro h1 {
+    font-size: clamp(2.55rem, 6vw, 4rem);
+  }
+}
+@media (max-width: 760px) {
+  .stages-intro {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 14px;
+  }
+  .stages-intro h1 {
+    max-width: 16ch;
+  }
+  .stages-intro-figure {
+    min-height: 0;
+    aspect-ratio: 1.5;
+  }
+  .stages-workspace .home-estimator {
+    border-radius: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stages-intro-actions .home-text-link:hover svg {
+    transform: none;
+  }
+}

@@ -1,11 +1,11 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpRight, Calculator } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Calculator } from 'lucide-react';
 import Link from 'next/link';
 import { useLanguage } from '@/components/language-provider';
 import { defaultProject } from '@/engine';
-import { estimatorLabels, guideLabels } from './planning-labels';
+import { estimatorLabels } from './planning-labels';
 import { currency, exampleRate, getPlanningBudget, maximumArea, minimumArea, rateFormat } from './planning-budget';
 import { hindiPhases } from './stage-translations';
 import { Stages } from './stages';
@@ -19,21 +19,16 @@ export function EstimatePreview({ inWorkspace = false }: { inWorkspace?: boolean
   const budget = useMemo(() => getPlanningBudget(areaInput, rateInput), [areaInput, rateInput]);
   const { estimate, isExample, validArea, validRate } = budget;
   const allowances = estimate ? estimate.projectTotal - estimate.totalBeforeModifiers : 0;
-  const guide = <Stages budget={budget} />;
-  const GuideArrow = inWorkspace ? ArrowUp : ArrowDown;
-  const layout = inWorkspace ? 'home-planning-tools home-planning-tools-workspace' : 'home-planning-tools';
 
   return (
-    <div className={layout} lang={locale}>
-      {inWorkspace && <h1 className="sr-only">{guideLabels[locale].pageTitle}</h1>}
-      {inWorkspace && guide}
-      <section id="estimator" className="home-estimator" aria-labelledby="estimator-heading">
+    <div className="home-planning-tools" lang={locale}>
+      <section id="estimator" className={inWorkspace ? 'home-estimator home-container' : 'home-estimator'} aria-labelledby="estimator-heading">
         <div className="home-container home-estimator-layout">
           <div className="home-estimator-intro">
             <p className="home-eyebrow">{labels.title}</p>
             <h2 id="estimator-heading">{labels.heading} <em>{labels.headingAccent}</em></h2>
             <p>{labels.description}</p>
-            <a className="home-text-link home-estimator-jump" href="#stages"><GuideArrow size={17} aria-hidden="true" /> {labels.jump}</a>
+            <a className="home-text-link home-estimator-jump" href="#stages"><ArrowDown size={17} aria-hidden="true" /> {labels.jump}</a>
           </div>
           <div className="home-calculator">
             <div className="home-calc-inputs">
@@ -108,7 +103,7 @@ export function EstimatePreview({ inWorkspace = false }: { inWorkspace?: boolean
           </div>
         </div>
       </section>
-      {!inWorkspace && guide}
+      <Stages budget={budget} />
     </div>
   );
 }
