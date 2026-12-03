@@ -21,6 +21,9 @@
   color: #241a14;
 }
 .buildspace-home [id] { scroll-margin-top: 92px; }
+@media (max-width: 639px) {
+  .buildspace-home.buildspace-workspace-guide [id] { scroll-margin-top: 120px; }
+}
 .home-container { width: min(1344px, calc(100% - clamp(40px, 9vw, 128px))); margin-inline: auto; }
 .home-skip {
   position: fixed;
@@ -271,6 +274,8 @@
 .home-stage-checks svg { flex: none; margin-top: .23rem; color: var(--home-accent); }
 
 .home-planning-tools { margin-top: clamp(2.3rem, 5vw, 4.8rem); }
+.home-planning-tools-workspace { margin-top: 0; }
+.home-planning-tools-workspace .home-build-guide { padding-top: clamp(2.25rem, 5vw, 4.5rem); }
 .home-estimator { background: var(--home-dark); color: #fff8e8; }
 .home-estimator-layout {
   display: grid;
@@ -284,6 +289,7 @@
 .home-estimator-jump { margin-top: .7rem; color: #fff8e8; }
 .home-estimator-jump:hover { color: #efae91; }
 .home-estimator-jump:hover svg { transform: translateY(2px); }
+.home-planning-tools-workspace .home-estimator-jump:hover svg { transform: translateY(-2px); }
 .home-calculator {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);

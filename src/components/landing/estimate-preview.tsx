@@ -1,29 +1,32 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Calculator } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, Calculator } from 'lucide-react';
 import Link from 'next/link';
 import { defaultProject } from '@/engine';
 import { currency, exampleRate, getPlanningBudget, maximumArea, minimumArea, rateFormat } from './planning-budget';
 import { Stages } from './stages';
 
-export function EstimatePreview() {
+export function EstimatePreview({ inWorkspace = false }: { inWorkspace?: boolean }) {
   const prefix = useId();
   const [areaInput, setAreaInput] = useState(String(defaultProject.builtUpAreaSqFt));
   const [rateInput, setRateInput] = useState('');
   const budget = useMemo(() => getPlanningBudget(areaInput, rateInput), [areaInput, rateInput]);
   const { estimate, isExample, validArea, validRate } = budget;
   const allowances = estimate ? estimate.projectTotal - estimate.totalBeforeModifiers : 0;
+  const guide = <Stages budget={budget} />;
+  const GuideArrow = inWorkspace ? ArrowUp : ArrowDown;
 
   return (
-    <div className="home-planning-tools">
+    <div className={inWorkspace ? 'home-planning-tools home-planning-tools-workspace' : 'home-planning-tools'}>
+      {inWorkspace && guide}
       <section id="estimator" className="home-estimator" aria-labelledby="estimator-heading">
         <div className="home-container home-estimator-layout">
           <div className="home-estimator-intro">
             <p className="home-eyebrow">Quick estimator</p>
             <h2 id="estimator-heading">Set your <em>build budget.</em></h2>
-            <p>Enter your built-up area and an all-in rate. The guide below updates the allowance for each of the 13 stages.</p>
-            <a className="home-text-link home-estimator-jump" href="#stages"><ArrowDown size={17} aria-hidden="true" /> See the stage allowances</a>
+            <p>Enter your built-up area and an all-in rate to update the allowance for each of the 13 stages.</p>
+            <a className="home-text-link home-estimator-jump" href="#stages"><GuideArrow size={17} aria-hidden="true" /> See the stage allowances</a>
           </div>
           <div className="home-calculator">
             <div className="home-calc-inputs">
@@ -70,7 +73,7 @@ export function EstimatePreview() {
                     : <p id={prefix + '-rate-error'} className="home-calc-error">Enter a valid rate of at least ₹0.01 per sq ft.</p>}
                 </div>
               </div>
-              <Link className="home-text-link home-calc-link" href="/signup">
+              <Link className="home-text-link home-calc-link" href={inWorkspace ? '/projects/new' : '/signup'}>
                 Create a detailed estimate <ArrowUpRight size={17} aria-hidden="true" />
               </Link>
             </div>
@@ -98,7 +101,7 @@ export function EstimatePreview() {
           </div>
         </div>
       </section>
-      <Stages budget={budget} />
+      {!inWorkspace && guide}
     </div>
   );
 }
