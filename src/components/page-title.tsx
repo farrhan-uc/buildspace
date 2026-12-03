@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
+import { isSavedProjectPath } from '@/lib/project-path';
 import { useLanguage } from './language-provider';
 
 const titles: Readonly<Record<string, readonly [string, string]>> = {
@@ -24,7 +25,9 @@ export function PageTitle() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const title = Object.hasOwn(titles, pathname) ? titles[pathname] : ['Page not found | BuildSpace', 'पेज नहीं मिला | BuildSpace'] as const;
+    const title = Object.hasOwn(titles, pathname) ? titles[pathname] : isSavedProjectPath(pathname)
+      ? ['Saved estimate | BuildSpace', 'सहेजा गया अनुमान | BuildSpace']
+      : ['Page not found | BuildSpace', 'पेज नहीं मिला | BuildSpace'];
     document.title = l(title[0], title[1]);
   }, [l, pathname]);
 

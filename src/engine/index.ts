@@ -157,15 +157,16 @@ const createLineItem = ({
 
 const getProjectRates = (region: string, overrides: Record<string, number> = {}) => {
   const base = Object.fromEntries(defaultRates.map((rate) => [rate.materialKey, rate]));
+  for (const rate of defaultRates) {
+    if (rate.region === region) base[rate.materialKey] = rate;
+  }
   Object.entries(overrides).forEach(([materialKey, price]) => {
     if (base[materialKey]) {
       base[materialKey] = { ...base[materialKey], price, updatedAt: 'project-override', sourceUrl: 'project-override' };
     }
   });
 
-  return Object.fromEntries(
-    Object.entries(base).filter(([, rate]) => (rate as RateRecord).region === region).map(([key, rate]) => [key, rate]),
-  ) as Record<string, RateRecord>;
+  return base;
 };
 
 const getStageRange = (subtotal: number) => {

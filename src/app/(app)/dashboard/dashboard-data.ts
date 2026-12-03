@@ -1,3 +1,5 @@
+import { readSavedEstimateTotal } from '@/lib/saved-project';
+
 export type SavedProjectRow = {
   id: string;
   name: string;
@@ -27,7 +29,7 @@ export function readSavedProject(row: SavedProjectRow) {
     name: row.name,
     area: area && area > 0 ? area : null,
     location: readText(inputs?.city) || readText(inputs?.region),
-    estimate: readNumber(row.total_cost),
+    estimate: readSavedEstimateTotal(row.inputs, row.total_cost),
     updatedAt,
   };
 }

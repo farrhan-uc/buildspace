@@ -1,5 +1,6 @@
-import { create } from 'zustand';
+import { create, createStore, type StateCreator } from 'zustand';
 import { buildEstimate, defaultModifiers, defaultProject, type ProjectInput, type ProjectSettings } from '@/engine';
+import type { ProjectDraft } from './saved-project';
 
 export type RateOverrideMap = Record<string, number>;
 
@@ -12,17 +13,23 @@ type ProjectStore = {
   setModifier: <K extends keyof ProjectSettings>(key: K, value: ProjectSettings[K]) => void;
   setOverride: (materialKey: string, value: number) => void;
   setProject: (patch: Partial<ProjectInput>) => void;
+  setDraft: (draft: ProjectDraft) => void;
   resetDefault: () => void;
 };
 
 const refreshEstimate = (project: ProjectInput, overrides: RateOverrideMap, modifiers: ProjectSettings) =>
   buildEstimate(project, overrides, modifiers);
 
-export const useProjectStore = create<ProjectStore>((set, get) => ({
-  project: { ...defaultProject },
-  modifiers: { ...defaultModifiers },
-  overrides: {},
-  estimate: refreshEstimate({ ...defaultProject }, {}, { ...defaultModifiers }),
+function draftState({ project, modifiers, overrides }: ProjectDraft) {
+  return { project, modifiers, overrides, estimate: refreshEstimate(project, overrides, modifiers) };
+}
+
+function sampleDraft() {
+  return { project: { ...defaultProject }, modifiers: { ...defaultModifiers }, overrides: {} };
+}
+
+const projectState = (initial: ProjectDraft = sampleDraft()): StateCreator<ProjectStore> => (set, get) => ({
+  ...draftState(initial),
 
   setField: (key, value) => {
     const project = { ...get().project, [key]: value };
@@ -44,10 +51,9 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     set({ project, estimate: refreshEstimate(project, get().overrides, get().modifiers) });
   },
 
-  resetDefault: () => {
-    const project = { ...defaultProject };
-    const modifiers = { ...defaultModifiers };
-    const overrides: RateOverrideMap = {};
-    set({ project, modifiers, overrides, estimate: refreshEstimate(project, overrides, modifiers) });
-  },
-}));
+  setDraft: (draft) => set(draftState(draft)),
+  resetDefault: () => set(draftState(sampleDraft())),
+});
+
+export const useProjectStore = create<ProjectStore>(projectState());
+export const createProjectStore = (draft: ProjectDraft) => createStore<ProjectStore>(projectState(draft));

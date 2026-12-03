@@ -2,8 +2,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowDown, ArrowLeft, ArrowRight, FolderClosed, Plus } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, FolderClosed, Plus } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
+import { projectPath } from '@/lib/project-path';
 import type { DashboardProject, summarizeProjects } from './dashboard-data';
 
 type DashboardProps = {
@@ -99,7 +100,11 @@ export function DashboardContent({ projects, name, summary, page, pageCount, off
                         <div className="dashboard-project-identity">
                           <span className="dashboard-project-icon"><FolderClosed size={19} aria-hidden="true" /></span>
                           <div>
-                            <h3 dir="auto">{project.name}</h3>
+                            <h3 dir="auto">
+                              <Link className="dashboard-project-link" href={projectPath(project.id)} prefetch={false}>
+                                {project.name} <ArrowUpRight size={15} aria-hidden="true" />
+                              </Link>
+                            </h3>
                             {project.location && <p dir="auto">{project.location}</p>}
                           </div>
                         </div>

@@ -6,13 +6,13 @@ import { useState } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { useLanguage } from '@/components/language-provider';
 import { authErrorKey, supabase } from '@/lib/supabase';
-import { getAuthPageHref, getPostLoginPath, getToolDestination } from '@/lib/tool-return';
+import { destinationLabel, getAuthPageHref, getPostLoginPath, getToolDestination } from '@/lib/tool-return';
 
 export default function LoginPage() {
   const router = useRouter();
   const next = getToolDestination(useSearchParams().get('next'));
   const { t, l } = useLanguage();
-  const tool = next && t(next === '/suppliers' ? 'materials' : 'serviceProviders');
+  const tool = next && t(destinationLabel(next));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);

@@ -14,3 +14,16 @@ describe('login continuation for the two tools', () => {
     expect(getPostLoginPath(value)).toBe('/dashboard');
   });
 });
+
+describe('saved-project login continuation', () => {
+  const project = '/projects/ec8e90a5-1a59-4bb4-9db8-f8dd45bb53fd';
+
+  it('keeps the selected project through sign-in', () => {
+    expect(getAuthPageHref('/login', project)).toBe(`/login?next=${encodeURIComponent(project)}`);
+    expect(getPostLoginPath(project)).toBe(project);
+  });
+
+  it.each(['/projects/new', '/projects/../dashboard', project + '/edit', project + '?open=external', project + '\n'])('rejects %s', (path) => {
+    expect(getToolDestination(path)).toBeUndefined();
+  });
+});

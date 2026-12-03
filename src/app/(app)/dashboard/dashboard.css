@@ -126,7 +126,11 @@ html[lang="hi"] .dashboard-page :is(h1, h2, h3) {
   align-items: start;
   gap: .8rem;
 }
-.dashboard-project { padding-block: .85rem; }
+.dashboard-project { position: relative; padding-block: .85rem; }
+.dashboard-project:hover, .dashboard-project:focus-within { background: #f3ede3; }
+.dashboard-project-link svg { display: inline-block; margin-inline-start: .2rem; color: var(--home-accent); vertical-align: text-bottom; }
+.dashboard-project-link::after { position: absolute; inset: 0; content: ''; }
+.dashboard-page .dashboard-project-link:focus-visible::after { outline: 2px solid var(--home-accent); outline-offset: -3px; }
 .dashboard-project + .dashboard-project { border-top: 1px solid var(--home-line); }
 .dashboard-project-identity { display: flex; min-width: 0; align-items: center; gap: .75rem; }
 .dashboard-project-identity > div { min-width: 0; }
