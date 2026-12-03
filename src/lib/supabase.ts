@@ -6,14 +6,14 @@ export type AppUser = { id: string; email: string; role?: AuthRole; name?: strin
 
 export const supabase = createClient();
 
-export const authErrorMessage = (message: string, mode: 'login' | 'signup' = 'login') => {
+export const authErrorKey = (message: string, mode: 'login' | 'signup' = 'login') => {
   if (/invalid login credentials|user not found|already registered|email.*exist/i.test(message)) {
-    return mode === 'signup' ? 'This email may already be registered. Try signing in.' : 'Invalid email or password.';
+    return mode === 'signup' ? 'emailRegistered' : 'invalidCredentials';
   }
-  if (/confirm|verify/i.test(message)) return 'Please confirm your email before signing in.';
-  if (/password.*(8|weak)/i.test(message)) return 'Password must be at least 8 characters.';
-  if (/rate limit|too many/i.test(message)) return 'Too many attempts. Please try again later.';
-  return 'Something went wrong. Please try again.';
+  if (/confirm|verify/i.test(message)) return 'confirmEmailError';
+  if (/password.*(8|weak)/i.test(message)) return 'passwordLength';
+  if (/rate limit|too many/i.test(message)) return 'rateLimitError';
+  return 'somethingWrong';
 };
 
 export async function getCurrentUser(): Promise<AppUser | null> {

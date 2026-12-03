@@ -1,7 +1,8 @@
 import Image from 'next/image';
-import { ArrowDown, ArrowUpRight, Check, Languages, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
-import { locales, type Locale } from '@/lib/i18n';
+import { LocaleToggle } from '@/components/locale-switcher';
+import type { Locale } from '@/lib/i18n';
 import { constructionPhases, constructionStages, type ConstructionStage, type StageKey } from './content';
 import { estimatorLabels, guideLabels } from './planning-labels';
 import { currency, quantityFormat, rateFormat, type PlanningBudget } from './planning-budget';
@@ -64,7 +65,7 @@ function StageCard({ stage, cost, locale }: { stage: ConstructionStage & { key: 
 }
 
 export function Stages({ budget }: { budget: PlanningBudget }) {
-  const { locale, setLocale } = useLanguage();
+  const { locale } = useLanguage();
   const labels = guideLabels[locale];
   const units = estimatorLabels[locale];
   const phases = constructionPhases.map((phase) => locale === 'hi' ? { ...phase, ...hindiPhases[phase.key] } : phase);
@@ -80,14 +81,7 @@ export function Stages({ budget }: { budget: PlanningBudget }) {
           <h2 id="stages-heading">{labels.heading} <em>{labels.headingAccent}</em></h2>
         </div>
         <div className="home-guide-intro">
-          <div className="home-guide-language" role="group" aria-label={labels.language}>
-            <Languages size={18} aria-hidden="true" />
-            {locales.map((option) => (
-              <button key={option} type="button" lang={option} aria-pressed={locale === option} onClick={() => setLocale(option)}>
-                {option === 'en' ? 'English' : 'हिंदी'}
-              </button>
-            ))}
-          </div>
+          <LocaleToggle className="home-guide-language" label={labels.language} icon />
           <p>{labels.description}</p>
         </div>
       </div>

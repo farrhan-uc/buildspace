@@ -7,6 +7,7 @@ import { Box, FileBarChart, HardHat, Layers3, LayoutDashboard, LogOut, Plus, Set
 import { supabase, getCurrentUser } from '@/lib/supabase';
 import { Logo } from '@/components/landing/logo';
 import { useLanguage } from '@/components/language-provider';
+import { LocaleToggle } from '@/components/locale-switcher';
 import { NavigationMenu } from '@/components/navigation-menu';
 import { getAuthPageHref, getPostLoginPath } from '@/lib/tool-return';
 
@@ -42,7 +43,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [pathname, router]);
 
-  if (!ready) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-200">Checking access…</div>;
+  if (!ready) return <div role="status" className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-200">{t('checkingAccess')}</div>;
   if (publicRoutes.includes(pathname)) return <>{children}</>;
 
   const stageGuideActive = pathname === '/stages' || pathname.startsWith('/stages/');
@@ -78,20 +79,23 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-ink text-paper">
-      <a href="#app-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brass focus:px-4 focus:py-2 focus:text-slate-950">Skip to content</a>
+      <a href="#app-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brass focus:px-4 focus:py-2 focus:text-slate-950">{t('skipContent')}</a>
       <header className="build-header build-header-workspace">
         <div className="build-header-inner">
-          <Link href="/dashboard" aria-label="BuildSpace dashboard" className="build-header-brand"><Logo /></Link>
-          <nav aria-label="App" className="build-header-nav">{navigation}</nav>
-          <div className="build-header-actions">{actions}</div>
-          <div className="build-header-compact">
-            <Link href="/stages" className="build-header-quick-link" aria-current={stageGuideActive ? 'page' : undefined}>
-              <Layers3 size={16} aria-hidden="true" />{t('stageGuide')}
-            </Link>
-            <NavigationMenu label={t('menu')}>
-              <nav aria-label="App mobile" className="build-nav-panel-links">{navigation}</nav>
-              <div className="build-nav-panel-actions">{actions}</div>
-            </NavigationMenu>
+          <Link href="/dashboard" aria-label={t('dashboardLink')} className="build-header-brand"><Logo /></Link>
+          <nav aria-label={t('appNav')} className="build-header-nav">{navigation}</nav>
+          <div className="build-header-actions">
+            <div className="build-header-desktop">{actions}</div>
+            <LocaleToggle className="build-locale-toggle" />
+            <div className="build-header-compact">
+              <Link href="/stages" className="build-header-quick-link" aria-label={t('stageGuide')} aria-current={stageGuideActive ? 'page' : undefined}>
+                <Layers3 size={16} aria-hidden="true" /><span>{t('stageGuide')}</span>
+              </Link>
+              <NavigationMenu label={t('menu')}>
+                <nav aria-label={t('mobileAppNav')} className="build-nav-panel-links">{navigation}</nav>
+                <div className="build-nav-panel-actions">{actions}</div>
+              </NavigationMenu>
+            </div>
           </div>
         </div>
       </header>

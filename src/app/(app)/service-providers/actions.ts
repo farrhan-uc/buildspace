@@ -2,23 +2,24 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { providerIssueCode, type ProviderMessage } from '@/lib/provider-language';
 import { createClient } from '@/lib/supabase/server';
 import { getProviderTrade, isProviderId, normalizeProviderPhone } from '@/lib/service-providers';
 
-export type ProviderActionResult = { ok: boolean; message: string };
+export type ProviderActionResult = { ok: boolean; code: ProviderMessage };
 
 const providerFields = z.object({
-  name: z.string().trim().min(2, 'Enter a name of at least two characters.').max(100, 'Keep the name within 100 characters.'),
-  trade: z.string().refine(getProviderTrade, 'Choose a trade.'),
-  city: z.string().trim().min(2, 'Enter a city or service area.').max(80, 'Keep the city or service area within 80 characters.'),
-  phone: z.string().transform((value) => normalizeProviderPhone(value)).pipe(z.string({ required_error: 'Enter a valid contact number, including the country code if outside India.' })),
-  description: z.string().trim().max(400, 'Keep the description within 400 characters.'),
+  name: z.string().trim().min(2, 'nameShort').max(100, 'nameLong'),
+  trade: z.string().refine(getProviderTrade, 'trade'),
+  city: z.string().trim().min(2, 'cityShort').max(80, 'cityLong'),
+  phone: z.string().transform((value) => normalizeProviderPhone(value)).pipe(z.string({ required_error: 'phone' })),
+  description: z.string().trim().max(400, 'description'),
 });
 
 export async function saveProvider(formData: FormData): Promise<ProviderActionResult> {
   const id = formData.get('id');
-  if (id !== null && (typeof id !== 'string' || !isProviderId(id))) return { ok: false, message: 'This listing could not be found.' };
-  if (formData.get('contactConsent') !== 'on') return { ok: false, message: 'Confirm you have permission to share this business number.' };
+  if (id !== null && (typeof id !== 'string' || !isProviderId(id))) return { ok: false, code: 'notFound' };
+  if (formData.get('contactConsent') !== 'on') return { ok: false, code: 'consent' };
 
   const listing = providerFields.safeParse({
     name: formData.get('name'),
@@ -27,29 +28,29 @@ export async function saveProvider(formData: FormData): Promise<ProviderActionRe
     phone: formData.get('phone'),
     description: formData.get('description'),
   });
-  if (!listing.success) return { ok: false, message: listing.error.issues[0]?.message ?? 'Check your listing details.' };
+  if (!listing.success) return { ok: false, code: providerIssueCode(listing.error.issues[0]?.message) };
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: 'Sign in again to save this listing.' };
+  if (!user) return { ok: false, code: 'signInSave' };
 
   const table = supabase.from('service_providers');
   const query = typeof id === 'string'
     ? table.update(listing.data).eq('id', id).eq('owner_id', user.id)
     : table.insert(listing.data);
   const { data, error } = await query.select('id').maybeSingle();
-  if (error || !data) return { ok: false, message: 'The listing could not be saved. Check your connection and try again.' };
+  if (error || !data) return { ok: false, code: 'saveFailed' };
 
   revalidatePath('/service-providers');
-  return { ok: true, message: id ? 'Listing updated.' : 'Listing published to the directory.' };
+  return { ok: true, code: id ? 'updated' : 'publishedToDirectory' };
 }
 
 export async function setProviderVisibility(id: string, isListed: boolean): Promise<ProviderActionResult> {
-  if (!isProviderId(id) || typeof isListed !== 'boolean') return { ok: false, message: 'This listing could not be found.' };
+  if (!isProviderId(id) || typeof isListed !== 'boolean') return { ok: false, code: 'notFound' };
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: 'Sign in again to update this listing.' };
+  if (!user) return { ok: false, code: 'signInUpdate' };
 
   const { data, error } = await supabase.from('service_providers')
     .update({ is_listed: isListed })
@@ -57,8 +58,8 @@ export async function setProviderVisibility(id: string, isListed: boolean): Prom
     .eq('owner_id', user.id)
     .select('id')
     .maybeSingle();
-  if (error || !data) return { ok: false, message: 'The listing could not be updated. Try again.' };
+  if (error || !data) return { ok: false, code: 'updateFailed' };
 
   revalidatePath('/service-providers');
-  return { ok: true, message: isListed ? 'Listing published.' : 'Listing hidden.' };
+  return { ok: true, code: isListed ? 'published' : 'hidden' };
 }

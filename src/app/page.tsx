@@ -6,11 +6,12 @@ import { Workflow } from '@/components/landing/workflow';
 import { Faq } from '@/components/landing/faq';
 import { ClosingCta, SiteFooter } from '@/components/landing/closing';
 import { EstimatePreview } from '@/components/landing/estimate-preview';
+import { LocalizedText } from '@/components/localized-text';
 
 export default function HomePage() {
   return (
-    <div className="buildspace-home" lang="en">
-      <a className="home-skip" href="#main-content">Skip to content</a>
+    <div className="buildspace-home">
+      <a className="home-skip" href="#main-content"><LocalizedText en="Skip to content" hi="मुख्य सामग्री पर जाएँ" /></a>
       <SiteHeader />
       <main id="main-content" tabIndex={-1}>
         <Hero />

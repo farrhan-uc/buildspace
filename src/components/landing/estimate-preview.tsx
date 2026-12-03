@@ -2,7 +2,6 @@
 
 import { useId, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, Calculator } from 'lucide-react';
-import { Noto_Sans_Devanagari } from 'next/font/google';
 import Link from 'next/link';
 import { useLanguage } from '@/components/language-provider';
 import { defaultProject } from '@/engine';
@@ -10,8 +9,6 @@ import { estimatorLabels, guideLabels } from './planning-labels';
 import { currency, exampleRate, getPlanningBudget, maximumArea, minimumArea, rateFormat } from './planning-budget';
 import { hindiPhases } from './stage-translations';
 import { Stages } from './stages';
-
-const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], preload: false, variable: '--font-guide-hindi' });
 
 export function EstimatePreview({ inWorkspace = false }: { inWorkspace?: boolean }) {
   const { locale } = useLanguage();
@@ -27,7 +24,7 @@ export function EstimatePreview({ inWorkspace = false }: { inWorkspace?: boolean
   const layout = inWorkspace ? 'home-planning-tools home-planning-tools-workspace' : 'home-planning-tools';
 
   return (
-    <div className={`${layout} ${devanagari.variable}`} lang={locale}>
+    <div className={layout} lang={locale}>
       {inWorkspace && <h1 className="sr-only">{guideLabels[locale].pageTitle}</h1>}
       {inWorkspace && guide}
       <section id="estimator" className="home-estimator" aria-labelledby="estimator-heading">

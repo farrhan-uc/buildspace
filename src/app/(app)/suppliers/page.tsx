@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '@/components/language-provider';
+import { hindiSupplierCategories, supplierPriceInHindi, supplierTagInHindi } from '@/lib/supplier-language';
 import { supplierCategories, type Supplier } from '@/lib/suppliers';
 
 export default function SupplierPage() {
+  const { l, t, locale } = useLanguage();
   const [category, setCategory] = useState('all');
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [location, setLocation] = useState({ lat: 25.1828, lng: 75.8525 });
-  const [latency, setLatency] = useState('Mock-safe fallback');
+  const [lookup, setLookup] = useState<'loading' | 'fallback' | 'live' | 'unavailable'>('loading');
+  const [locationStatus, setLocationStatus] = useState<'gps' | 'blocked'>();
   const [saved, setSaved] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -16,10 +20,10 @@ export default function SupplierPage() {
         const response = await fetch(`/api/suppliers?category=${category}`);
         const payload = await response.json();
         setSuppliers(payload.suppliers ?? []);
-        setLatency(payload.source === 'mock-safe-fallback' ? 'Live lookup unavailable — using mock-safe fallback' : 'Live lookup connected');
+        setLookup(payload.source === 'mock-safe-fallback' ? 'fallback' : 'live');
       } catch {
         setSuppliers([]);
-        setLatency('Service unavailable — showing fallback shortlist');
+        setLookup('unavailable');
       }
     };
 
@@ -40,12 +44,23 @@ export default function SupplierPage() {
 
   const activeSuppliers = useMemo(() => suppliers.length > 0 ? suppliers : [], [suppliers]);
 
+  const lookupLabels = {
+    loading: l("Finding suppliers…", "सप्लायर खोज रहे हैं…"),
+    fallback: l("Showing sample suppliers", "उदाहरण के सप्लायर दिख रहे हैं"),
+    live: l("Live lookup connected", "लाइव खोज चालू है"),
+    unavailable: l("Supplier search unavailable", "सप्लायर खोज उपलब्ध नहीं है"),
+  };
+  const locationLabels = {
+    gps: l("Using your current GPS location", "आपकी मौजूदा GPS लोकेशन इस्तेमाल हो रही है"),
+    blocked: l("Location blocked. Using Kota.", "लोकेशन की अनुमति नहीं मिली। कोटा चुना गया है।"),
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-10">
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="text-xs uppercase tracking-[0.3em] text-brass">Supplier discovery</div>
-          <h1 className="mt-3 text-4xl font-semibold text-paper">Nearby material partners</h1>
+          <div className="text-xs uppercase tracking-[0.3em] text-brass">{t('supplierDiscovery')}</div>
+          <h1 className="mt-3 text-4xl font-semibold text-paper">{l("Nearby material partners", "आस-पास के निर्माण सामग्री सप्लायर")}</h1>
         </div>
         <button
           type="button"
@@ -54,15 +69,15 @@ export default function SupplierPage() {
               navigator.geolocation.getCurrentPosition(
                 (position) => {
                   setLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
-                  setLatency('Using your current GPS location');
+                  setLocationStatus('gps');
                 },
-                () => setLatency('Location blocked — using Kota fallback'),
+                () => setLocationStatus('blocked'),
               );
             }
           }}
           className="rounded-full bg-brass px-5 py-3 font-medium text-slate-950"
         >
-          Use my location
+          {l("Use my location", "मेरी लोकेशन इस्तेमाल करें")}
         </button>
       </div>
 
@@ -72,11 +87,12 @@ export default function SupplierPage() {
             key={key}
             type="button"
             onClick={() => setCategory(key)}
+            aria-pressed={category === key}
             className={`rounded-full px-4 py-2 text-sm transition ${
               category === key ? 'bg-brass text-slate-950' : 'border border-white/10 bg-white/5 text-slate-200 hover:border-brass/40'
             }`}
           >
-            {label}
+            {locale === 'hi' ? hindiSupplierCategories[key] : label}
           </button>
         ))}
       </div>
@@ -85,10 +101,10 @@ export default function SupplierPage() {
         <aside className="rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Current city</div>
-              <div className="mt-1 text-xl font-semibold text-paper">Kota</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">{l("Current city", "मौजूदा शहर")}</div>
+              <div className="mt-1 text-xl font-semibold text-paper">{l("Kota", "कोटा")}</div>
             </div>
-            <div className="rounded-full border border-brass/30 bg-brass/10 px-2 py-1 text-xs text-brass">{latency}</div>
+            <div className="rounded-full border border-brass/30 bg-brass/10 px-2 py-1 text-xs text-brass">{locationStatus ? locationLabels[locationStatus] : lookupLabels[lookup]}</div>
           </div>
 
           <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 to-slate-800 p-3">
@@ -112,8 +128,8 @@ export default function SupplierPage() {
           </div>
 
           <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">
-            <div className="font-medium text-paper">Nearby search context</div>
-            <div className="mt-2">Radius: 15 km • Match score: strong for core materials • Live map fallback ready</div>
+            <div className="font-medium text-paper">{l("Nearby search context", "आस-पास की खोज")}</div>
+            <div className="mt-2">{l("Radius: 15 km • Match score: strong for core materials • Live map fallback ready", "खोज का दायरा 15 किमी है। मुख्य निर्माण सामग्री के सप्लायर दिखाए गए हैं।")}</div>
           </div>
         </aside>
 
@@ -125,41 +141,41 @@ export default function SupplierPage() {
                   <div>
                     <div className="flex items-center gap-3">
                       <h2 className="text-xl font-semibold text-paper">{supplier.name}</h2>
-                      {supplier.verified && <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-emerald-300">Verified</span>}
+                      {supplier.verified && <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-emerald-300">{l("Verified", "सत्यापित")}</span>}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs uppercase tracking-[0.16em] text-slate-400">
-                      <span>{supplier.category}</span>
+                      <span>{locale === 'hi' ? hindiSupplierCategories[supplier.category] : supplier.category}</span>
                       <span>•</span>
-                      <span>{supplier.distanceKm} km away</span>
+                      <span>{supplier.distanceKm} {l("km away", "किमी दूर")}</span>
                       <span>•</span>
-                      <span>{supplier.etaMinutes} min</span>
+                      <span>{supplier.etaMinutes} {l("min", "मिनट")}</span>
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <div className="text-sm text-slate-300">Rating</div>
+                    <div className="text-sm text-slate-300">{l("Rating", "रेटिंग")}</div>
                     <div className="text-lg font-semibold text-brass">{supplier.rating.toFixed(1)} / 5</div>
                   </div>
                 </div>
 
                 <div className="mt-4 grid gap-3 md:grid-cols-3">
                   <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-3">
-                    <div className="text-xs uppercase tracking-[0.18em] text-slate-400">Price band</div>
-                    <div className="mt-2 text-sm text-paper">{supplier.priceBand}</div>
+                    <div className="text-xs uppercase tracking-[0.18em] text-slate-400">{l("Price band", "कीमत की सीमा")}</div>
+                    <div className="mt-2 text-sm text-paper">{locale === 'hi' ? supplierPriceInHindi(supplier.priceBand) : supplier.priceBand}</div>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-3">
-                    <div className="text-xs uppercase tracking-[0.18em] text-slate-400">Contact</div>
+                    <div className="text-xs uppercase tracking-[0.18em] text-slate-400">{l("Contact", "संपर्क")}</div>
                     <div className="mt-2 text-sm text-paper">{supplier.phone}</div>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-3">
-                    <div className="text-xs uppercase tracking-[0.18em] text-slate-400">Address</div>
+                    <div className="text-xs uppercase tracking-[0.18em] text-slate-400">{l("Address", "पता")}</div>
                     <div className="mt-2 text-sm text-paper">{supplier.address}</div>
                   </div>
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   {supplier.serviceTags.map((tag) => (
-                    <span key={tag} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200">{tag}</span>
+                    <span key={tag} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200">{locale === 'hi' ? supplierTagInHindi(tag) : tag}</span>
                   ))}
                 </div>
 
@@ -170,13 +186,13 @@ export default function SupplierPage() {
                     rel="noreferrer"
                     className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-200"
                   >
-                    WhatsApp
+                    {l("WhatsApp", "व्हाट्सऐप")}
                   </a>
                   <a
                     href={`tel:${supplier.phone.replace(/\s+/g, '')}`}
                     className="rounded-full border border-white/10 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-100"
                   >
-                    Call supplier
+                    {l("Call supplier", "सप्लायर को कॉल करें")}
                   </a>
                   <button
                     type="button"
@@ -185,14 +201,14 @@ export default function SupplierPage() {
                       saved[supplier.id] ? 'bg-brass text-slate-950' : 'border border-white/10 bg-white/5 text-slate-200'
                     }`}
                   >
-                    {saved[supplier.id] ? 'Saved' : 'Save supplier'}
+                    {saved[supplier.id] ? t('saved') : l("Save supplier", "सप्लायर सहेजें")}
                   </button>
                 </div>
               </article>
             ))
           ) : (
             <div className="rounded-[28px] border border-dashed border-white/10 bg-white/5 p-10 text-center text-slate-300">
-              No nearby suppliers available for this filter. Try another category or pick the Kota fallback set.
+              {l("No nearby suppliers available for this filter. Try another category or pick the Kota fallback set.", "इस फ़िल्टर से आस-पास का कोई सप्लायर नहीं मिला। दूसरी श्रेणी या कोटा के उदाहरण देखें।")}
             </div>
           )}
         </section>

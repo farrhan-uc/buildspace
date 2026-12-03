@@ -4,21 +4,22 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Calculator, CircleHelp, HardHat, Layers3, ListChecks, LogIn, Store } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
+import { LocaleToggle } from '@/components/locale-switcher';
 import { NavigationMenu } from '@/components/navigation-menu';
-import { getAuthPageHref, toolDestinations } from '@/lib/tool-return';
+import { getAuthPageHref } from '@/lib/tool-return';
 import { Logo } from './logo';
 
 const links = [
-  { href: '#stages', label: '13 Stages', icon: Layers3 },
-  { href: '#estimator', label: 'Estimator', icon: Calculator },
-  { href: '/service-providers', label: toolDestinations['/service-providers'], icon: HardHat },
-  { href: '/suppliers', label: toolDestinations['/suppliers'], icon: Store },
-  { href: '#workflow', label: 'How it works', icon: ListChecks },
-  { href: '#faq', label: 'FAQ', icon: CircleHelp },
+  { href: '#stages', label: 'stageGuide', icon: Layers3 },
+  { href: '#estimator', label: 'estimator', icon: Calculator },
+  { href: '/service-providers', label: 'serviceProviders', icon: HardHat },
+  { href: '/suppliers', label: 'materials', icon: Store },
+  { href: '#workflow', label: 'howItWorks', icon: ListChecks },
+  { href: '#faq', label: 'faq', icon: CircleHelp },
 ] as const;
 
 export function SiteHeader() {
-  const { locale, t } = useLanguage();
+  const { l, t } = useLanguage();
   const header = useRef<HTMLElement>(null);
   const [activeSection, setActiveSection] = useState('');
 
@@ -60,7 +61,7 @@ export function SiteHeader() {
   }, []);
 
   const navigation = links.map(({ href, label, icon: Icon }) => {
-    const content = <><Icon size={16} aria-hidden="true" />{href === '#stages' ? <span lang={locale}>{t('stageGuide')}</span> : label}</>;
+    const content = <><Icon size={16} aria-hidden="true" />{t(label)}</>;
     return href.startsWith('#')
       ? <a key={href} className="build-nav-link" href={href} aria-current={activeSection === href ? 'location' : undefined}>{content}</a>
       : <Link key={href} className="build-nav-link" href={getAuthPageHref('/login', href)} prefetch={false}>{content}</Link>;
@@ -69,29 +70,32 @@ export function SiteHeader() {
   return (
     <header className="build-header build-header-public" ref={header}>
       <div className="build-header-inner">
-        <Link href="/" className="build-header-brand" aria-label="BuildSpace home"><Logo /></Link>
-        <nav className="build-header-nav" aria-label="Primary">{navigation}</nav>
+        <Link href="/" className="build-header-brand" aria-label={t('homeLink')}><Logo /></Link>
+        <nav className="build-header-nav" aria-label={l('Primary', 'मुख्य नेविगेशन')}>{navigation}</nav>
         <div className="build-header-actions">
-          <Link className="build-header-action build-header-secondary" href="/login">Sign in</Link>
-          <Link className="build-header-action build-header-primary" href="/signup">
-            Start a project <ArrowUpRight aria-hidden="true" size={16} />
-          </Link>
-        </div>
-        <div className="build-header-compact">
-          <a className="build-header-quick-link" href="#stages" aria-current={activeSection === '#stages' ? 'location' : undefined}>
-            <Layers3 size={16} aria-hidden="true" /><span lang={locale}>{t('stageGuide')}</span>
-          </a>
-          <NavigationMenu>
-            <nav aria-label="Primary mobile" className="build-nav-panel-links">{navigation}</nav>
-            <div className="build-nav-panel-actions">
-              <Link className="build-header-action build-header-primary" href="/signup">
-                Start a project <ArrowUpRight aria-hidden="true" size={16} />
-              </Link>
-              <Link className="build-header-action build-header-secondary" href="/login">
-                <LogIn aria-hidden="true" size={16} />Sign in
-              </Link>
-            </div>
-          </NavigationMenu>
+          <div className="build-header-desktop">
+            <Link className="build-header-action build-header-secondary" href="/login">{t('signIn')}</Link>
+            <Link className="build-header-action build-header-primary" href="/signup">
+              {t('startProject')} <ArrowUpRight aria-hidden="true" size={16} />
+            </Link>
+          </div>
+          <LocaleToggle className="build-locale-toggle" />
+          <div className="build-header-compact">
+            <a className="build-header-quick-link" href="#stages" aria-label={t('stageGuide')} aria-current={activeSection === '#stages' ? 'location' : undefined}>
+              <Layers3 size={16} aria-hidden="true" /><span>{t('stageGuide')}</span>
+            </a>
+            <NavigationMenu label={t('menu')}>
+              <nav aria-label={t('mobileNav')} className="build-nav-panel-links">{navigation}</nav>
+              <div className="build-nav-panel-actions">
+                <Link className="build-header-action build-header-primary" href="/signup">
+                  {t('startProject')} <ArrowUpRight aria-hidden="true" size={16} />
+                </Link>
+                <Link className="build-header-action build-header-secondary" href="/login">
+                  <LogIn aria-hidden="true" size={16} />{t('signIn')}
+                </Link>
+              </div>
+            </NavigationMenu>
+          </div>
         </div>
       </div>
     </header>

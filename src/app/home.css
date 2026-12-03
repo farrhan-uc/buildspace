@@ -116,6 +116,7 @@
   line-height: .98;
   text-wrap: initial;
 }
+html[lang='hi'] .buildspace-home :is(.home-hero h1, .home-faq h2, .home-section h2, .home-closing h2) { letter-spacing: normal; line-height: 1.28; }
 .buildspace-home h1 em, .buildspace-home h2 em { color: var(--home-accent); font-weight: 500; }
 .home-hero-description { max-width: 29rem; color: var(--home-muted); font-size: clamp(1rem, 1.33vw, 1.18rem); line-height: 1.65; }
 .home-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem clamp(.9rem, 2vw, 1.8rem); margin-top: 1.95rem; }

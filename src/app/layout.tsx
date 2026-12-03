@@ -1,11 +1,13 @@
 import './globals.css';
 import './navigation.css';
 import { LanguageProvider } from '@/components/language-provider';
+import { PageTitle } from '@/components/page-title';
 import type { Metadata, Viewport } from 'next';
-import { Fraunces, Inter } from 'next/font/google';
+import { Fraunces, Inter, Noto_Sans_Devanagari } from 'next/font/google';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-serif', display: 'swap' });
+const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], preload: false, variable: '--font-guide-hindi' });
 
 export const metadata: Metadata = {
   title: 'BuildSpace — House cost estimator for Indian builders',
@@ -21,8 +23,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
-      <body className="bg-ink font-sans text-paper"><LanguageProvider>{children}</LanguageProvider></body>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable} ${devanagari.variable}`}>
+      <body className="bg-ink font-sans text-paper"><LanguageProvider><PageTitle />{children}</LanguageProvider></body>
     </html>
   );
 }

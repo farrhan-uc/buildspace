@@ -244,8 +244,8 @@ type IndexedStage = ConstructionStage & { key: StageKey };
 export const constructionStages = constructionPhases.flatMap<IndexedStage>((phase) => phase.stages);
 
 export const faqs = [
-  { q: 'Is BuildSpace free to try?', a: 'Yes. You can use the quick estimator without an account or create a free account to save a detailed estimate.' },
-  { q: 'Where does the example rate come from?', a: 'The example input of ₹1,500 per sq ft is a planning scenario for a 1,000 sq ft house. Enter your contractor’s rate to see the budget split for your quote.' },
-  { q: 'What costs are included?', a: 'The guide distributes the budget before allowances using BuildSpace’s illustrative stage shares. The project total also includes modelled allowances for tax, contractor margin and contingency. Compare the stage scope and costs against your written quote.' },
-  { q: 'Can I share the detailed breakdown?', a: 'Yes. You can export a CSV with the line items, quantities and costs from your project.' },
+  { q: 'Is BuildSpace free to try?', a: 'Yes. You can use the quick estimator without an account or create a free account to save a detailed estimate.', hiQ: 'क्या BuildSpace मुफ़्त है?', hiA: 'हाँ। झटपट लागत अनुमान बिना खाते के इस्तेमाल कर सकते हैं। विस्तृत अनुमान सहेजने के लिए मुफ़्त खाता बनाएँ।' },
+  { q: 'Where does the example rate come from?', a: 'The example input of ₹1,500 per sq ft is a planning scenario for a 1,000 sq ft house. Enter your contractor’s rate to see the budget split for your quote.', hiQ: 'उदाहरण वाली दर कहाँ से आई?', hiA: '₹1,500 प्रति वर्ग फुट की दर 1,000 वर्ग फुट के घर की योजना का उदाहरण है। अपनी बताई गई दर का बँटवारा देखने के लिए ठेकेदार की दर भरें।' },
+  { q: 'What costs are included?', a: 'The guide distributes the budget before allowances using BuildSpace’s illustrative stage shares. The project total also includes modelled allowances for tax, contractor margin and contingency. Compare the stage scope and costs against your written quote.', hiQ: 'किन खर्चों को शामिल किया गया है?', hiA: 'गाइड सामग्री और मज़दूरी की लागत का चरणों में उदाहरण के हिसाब से बँटवारा करती है। प्रोजेक्ट के कुल खर्च में अनुमानित कर, ठेकेदार का मुनाफ़ा और आकस्मिक खर्च भी हैं। चरणों की लागत और शामिल काम अपने लिखित कोटेशन से मिलाएँ।' },
+  { q: 'Can I share the detailed breakdown?', a: 'Yes. You can export a CSV with the line items, quantities and costs from your project.', hiQ: 'क्या मैं विस्तृत हिसाब साझा कर सकता हूँ?', hiA: 'हाँ। प्रोजेक्ट की खर्च सूची, मात्रा और लागत CSV में डाउनलोड कर सकते हैं।' },
 ];

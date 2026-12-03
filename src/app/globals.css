@@ -47,6 +47,16 @@ h4 {
   text-wrap: balance;
 }
 
+html[lang="hi"] body {
+  --font-display-hindi: var(--font-guide-hindi), 'Nirmala UI', sans-serif;
+  font-family: var(--font-display-hindi);
+}
+
+html[lang="hi"] :is(h1, h2, h3, h4) {
+  font-family: var(--font-display-hindi);
+  letter-spacing: normal;
+}
+
 :focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 3px;

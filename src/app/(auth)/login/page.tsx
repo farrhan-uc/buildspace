@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AuthCard } from '@/components/auth-card';
-import { authErrorMessage, supabase } from '@/lib/supabase';
-import { getAuthPageHref, getPostLoginPath, getToolDestination, toolDestinations } from '@/lib/tool-return';
+import { useLanguage } from '@/components/language-provider';
+import { authErrorKey, supabase } from '@/lib/supabase';
+import { getAuthPageHref, getPostLoginPath, getToolDestination } from '@/lib/tool-return';
 
 export default function LoginPage() {
   const router = useRouter();
   const next = getToolDestination(useSearchParams().get('next'));
+  const { t, l } = useLanguage();
+  const tool = next && t(next === '/suppliers' ? 'materials' : 'serviceProviders');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -22,7 +25,7 @@ export default function LoginPage() {
     const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (signInError) {
-      setError(authErrorMessage(signInError.message));
+      setError(authErrorKey(signInError.message));
       return;
     }
     router.replace(getPostLoginPath(next));
@@ -31,21 +34,21 @@ export default function LoginPage() {
 
   return (
     <main className="account-page">
-      <AuthCard title="Welcome back" subtitle={next ? `Sign in to open ${toolDestinations[next]}.` : 'Sign in to continue your estimate.'}>
+      <AuthCard title={t('login')} subtitle={tool ? l(`Sign in to open ${tool}.`, `${tool} खोलने के लिए साइन इन करें।`) : t('loginSubtitle')}>
         <form className="account-fields" onSubmit={handleLogin}>
           <label>
-            Email
+            {t('email')}
             <input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" />
           </label>
           <label>
-            Password
-            <input required minLength={8} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" />
+            {t('password')}
+            <input required minLength={8} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={l("Your password", "आपका पासवर्ड")} />
           </label>
-          {error && <p className="account-error" role="alert">{error}</p>}
-          <button type="submit" className="account-submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
+          {error && <p className="account-error" role="alert">{t(error)}</p>}
+          <button type="submit" className="account-submit" disabled={loading}>{loading ? l("Signing in…", "साइन इन हो रहा है…") : t('signIn')}</button>
         </form>
-        <Link className="account-link account-recovery" href={getAuthPageHref('/forgot-password', next)}>Forgot password?</Link>
-        <p className="account-footer">New here? <Link className="account-link" href={getAuthPageHref('/signup', next)}>Create an account</Link></p>
+        <Link className="account-link account-recovery" href={getAuthPageHref('/forgot-password', next)}>{t('forgotPassword')}</Link>
+        <p className="account-footer">{l("New here?", "पहली बार आए हैं?")} <Link className="account-link" href={getAuthPageHref('/signup', next)}>{l("Create an account", "खाता बनाएँ")}</Link></p>
       </AuthCard>
     </main>
   );

@@ -1,0 +1,32 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { useLanguage } from './language-provider';
+
+const titles: Readonly<Record<string, readonly [string, string]>> = {
+  '/': ['BuildSpace — House cost estimator for Indian builders', 'BuildSpace — घर बनाने की लागत का अनुमान'],
+  '/dashboard': ['Dashboard | BuildSpace', 'डैशबोर्ड | BuildSpace'],
+  '/stages': ['13 Stages | BuildSpace', 'निर्माण के 13 चरण | BuildSpace'],
+  '/service-providers': ['Service Providers | BuildSpace', 'सेवा प्रदाता | BuildSpace'],
+  '/suppliers': ['Materials | BuildSpace', 'निर्माण सामग्री | BuildSpace'],
+  '/visualizer': ['3D Project Preview | BuildSpace', 'प्रोजेक्ट का 3D पूर्वावलोकन | BuildSpace'],
+  '/reports': ['Reports | BuildSpace', 'रिपोर्ट्स | BuildSpace'],
+  '/settings': ['Settings | BuildSpace', 'सेटिंग्स | BuildSpace'],
+  '/projects/new': ['New project | BuildSpace', 'नया प्रोजेक्ट | BuildSpace'],
+  '/login': ['Sign in | BuildSpace', 'साइन इन | BuildSpace'],
+  '/signup': ['Create account | BuildSpace', 'खाता बनाएँ | BuildSpace'],
+  '/forgot-password': ['Reset password | BuildSpace', 'पासवर्ड रीसेट करें | BuildSpace'],
+};
+
+export function PageTitle() {
+  const { l } = useLanguage();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const title = Object.hasOwn(titles, pathname) ? titles[pathname] : ['Page not found | BuildSpace', 'पेज नहीं मिला | BuildSpace'] as const;
+    document.title = l(title[0], title[1]);
+  }, [l, pathname]);
+
+  return null;
+}

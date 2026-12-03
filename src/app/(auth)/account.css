@@ -1,6 +1,6 @@
 .account-page {
   display: flex;
-  min-height: 100svh;
+  min-height: calc(100svh - 67px);
   align-items: center;
   justify-content: center;
   padding: clamp(16px, 4vw, 64px);
@@ -25,8 +25,7 @@
   padding: clamp(25px, 5vw, 68px);
   animation: account-enter .58s cubic-bezier(.22,.75,.24,1) both;
 }
-.account-brand { display: inline-flex; min-height: 44px; align-items: center; }
-.account-heading { margin: 1.7rem 0 1.55rem; }
+.account-heading { margin: 0 0 1.55rem; }
 .account-heading h1 {
   font-size: clamp(2.25rem, 3.45vw, 3.55rem);
   font-weight: 500;
@@ -34,6 +33,7 @@
   letter-spacing: -.055em;
   text-wrap: initial;
 }
+html[lang='hi'] .account-heading h1 { line-height: 1.3; letter-spacing: normal; }
 .account-heading p { color: #596054; margin-top: .55rem; font-size: .94rem; }
 .account-fields { display: grid; gap: .95rem; }
 .account-fields label {
