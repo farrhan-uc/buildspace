@@ -58,23 +58,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       {t(label)}
     </Link>
   ));
-  const actions = (
-    <>
-      <Link href="/projects/new" className="build-header-action build-header-primary">
-        <Plus size={16} aria-hidden="true" />{t('newProject')}
-      </Link>
-      <button
-        type="button"
-        className="build-header-action build-header-secondary"
-        onClick={async () => {
-          await supabase.auth.signOut();
-          router.replace('/login');
-          router.refresh();
-        }}
-      >
-        <LogOut size={16} aria-hidden="true" />{t('signOut')}
-      </button>
-    </>
+  const newProject = (
+    <Link href="/projects/new" className="build-header-action build-header-primary">
+      <Plus size={16} aria-hidden="true" />{t('newProject')}
+    </Link>
   );
 
   return (
@@ -85,17 +72,29 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <Link href="/stages" aria-label={t('stageGuideLink')} className="build-header-brand"><Logo /></Link>
           <nav aria-label={t('appNav')} className="build-header-nav">{navigation}</nav>
           <div className="build-header-actions">
-            <div className="build-header-desktop">{actions}</div>
-            <LocaleToggle className="build-locale-toggle" />
+            <div className="build-header-desktop">{newProject}</div>
             <div className="build-header-compact">
               <Link href="/stages" className="build-header-quick-link" aria-label={t('stageGuide')} aria-current={stageGuideActive ? 'page' : undefined}>
                 <Layers3 size={16} aria-hidden="true" /><span>{t('stageGuide')}</span>
               </Link>
               <NavigationMenu label={t('menu')}>
                 <nav aria-label={t('mobileAppNav')} className="build-nav-panel-links">{navigation}</nav>
-                <div className="build-nav-panel-actions">{actions}</div>
+                <div className="build-nav-panel-actions">{newProject}</div>
               </NavigationMenu>
             </div>
+            <LocaleToggle className="build-locale-toggle" />
+            <button
+              type="button"
+              className="build-header-action build-header-secondary build-header-signout"
+              aria-label={t('signOut')}
+              onClick={async () => {
+                await supabase.auth.signOut();
+                router.replace('/login');
+                router.refresh();
+              }}
+            >
+              <LogOut size={16} aria-hidden="true" /><span>{t('signOut')}</span>
+            </button>
           </div>
         </div>
       </header>
