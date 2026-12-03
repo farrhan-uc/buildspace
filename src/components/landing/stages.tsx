@@ -1,50 +1,57 @@
 import Image from 'next/image';
-import { ArrowDown, ArrowUpRight, Check, Plus } from 'lucide-react';
-import { constructionPhases, constructionStages, type ConstructionStage } from './content';
+import { ArrowDown, ArrowUpRight, Check, Languages, Plus } from 'lucide-react';
+import { useLanguage } from '@/components/language-provider';
+import { locales, type Locale } from '@/lib/i18n';
+import { constructionPhases, constructionStages, type ConstructionStage, type StageKey } from './content';
+import { estimatorLabels, guideLabels } from './planning-labels';
 import { currency, quantityFormat, rateFormat, type PlanningBudget } from './planning-budget';
+import { hindiPhases, hindiStages } from './stage-translations';
 
 const stageNumbers = new Map(constructionStages.map(({ key }, index) => [key, index + 1]));
 
-function StageCard({ stage, cost }: { stage: ConstructionStage; cost?: number }) {
-  const heading = stage.key + '-heading';
+function StageCard({ stage, cost, locale }: { stage: ConstructionStage & { key: StageKey }; cost?: number; locale: Locale }) {
+  const { key, budgetShare, image } = stage;
+  const copy = locale === 'hi' ? hindiStages[key] : stage;
+  const labels = guideLabels[locale];
+  const heading = key + '-heading';
 
   return (
-    <article id={stage.key} className="home-stage-card" aria-labelledby={heading}>
+    <article id={key} className="home-stage-card" aria-labelledby={heading}>
       <div className="home-stage-photo">
-        <Image src={stage.image} alt={stage.alt} fill sizes="(max-width: 620px) 92vw, (max-width: 920px) 46vw, 29vw" />
+        <Image src={image} alt={copy.alt} fill sizes="(max-width: 620px) 92vw, (max-width: 920px) 46vw, 29vw" />
       </div>
       <div className="home-stage-copy">
         <div className="home-stage-meta">
-          <p className="home-stage-range">Stage {String(stageNumbers.get(stage.key)).padStart(2, '0')}</p>
-          <span>{stage.budgetShare}% of works</span>
+          <p className="home-stage-range">{labels.stage} {String(stageNumbers.get(key)).padStart(2, '0')}</p>
+          <span>{labels.share(budgetShare)}</span>
         </div>
-        <h4 id={heading}>{stage.label}</h4>
-        <p className="home-stage-description">{stage.description}</p>
+        <h4 id={heading}>{copy.label}</h4>
+        <p className="home-stage-description">{copy.description}</p>
         <div className="home-stage-cost">
-          <span>Stage allowance</span>
+          <span>{labels.stageCost}</span>
           <strong>{cost !== undefined ? `≈ ${currency.format(cost)}` : '—'}</strong>
         </div>
         <details className="home-stage-details">
-          <summary aria-label={`Scope, costs and checks for ${stage.label}`}>
-            Scope, costs &amp; checks <Plus size={17} aria-hidden="true" />
+          <summary aria-label={labels.detailsFor(copy.label)}>
+            {labels.details} <Plus size={17} aria-hidden="true" />
           </summary>
           <div className="home-stage-detail-body">
             <div>
-              <h5>Work covered</h5>
-              <ul>{stage.scope.map((line) => <li key={line}>{line}</li>)}</ul>
+              <h5>{labels.scope}</h5>
+              <ul>{copy.scope.map((line) => <li key={line}>{line}</li>)}</ul>
             </div>
             <div>
-              <h5>Typical materials &amp; equipment</h5>
-              <p>{stage.materials.join(' · ')}</p>
+              <h5>{labels.materials}</h5>
+              <p>{copy.materials.join(' · ')}</p>
             </div>
             <div>
-              <h5>What moves the cost</h5>
-              <p>{stage.costDrivers}</p>
+              <h5>{labels.costDrivers}</h5>
+              <p>{copy.costDrivers}</p>
             </div>
             <div>
-              <h5>What to check on site</h5>
+              <h5>{labels.checks}</h5>
               <ul className="home-stage-checks">
-                {stage.checks.map((check) => (
+                {copy.checks.map((check) => (
                   <li key={check}><Check size={15} aria-hidden="true" /><span>{check}</span></li>
                 ))}
               </ul>
@@ -57,50 +64,62 @@ function StageCard({ stage, cost }: { stage: ConstructionStage; cost?: number })
 }
 
 export function Stages({ budget }: { budget: PlanningBudget }) {
+  const { locale, setLocale } = useLanguage();
+  const labels = guideLabels[locale];
+  const units = estimatorLabels[locale];
+  const phases = constructionPhases.map((phase) => locale === 'hi' ? { ...phase, ...hindiPhases[phase.key] } : phase);
+  const budgetContext = budget.estimate
+    ? `${budget.isExample ? labels.example : labels.yourEstimate} · ${quantityFormat.format(budget.area)} ${units.squareFeet} · ${rateFormat.format(budget.rate)}${units.perSquareFoot}`
+    : labels.invalidEstimate;
+
   return (
     <section id="stages" className="home-container home-section home-build-guide" aria-labelledby="stages-heading">
       <div className="home-section-head">
         <div>
-          <p className="home-eyebrow">13-stage build guide</p>
-          <h2 id="stages-heading">Every stage, <em>budgeted.</em></h2>
+          <p className="home-eyebrow">{labels.eyebrow}</p>
+          <h2 id="stages-heading">{labels.heading} <em>{labels.headingAccent}</em></h2>
         </div>
-        <p>Compare scope, materials and site checks alongside an approximate budget for each stage.</p>
+        <div className="home-guide-intro">
+          <div className="home-guide-language" role="group" aria-label={labels.language}>
+            <Languages size={18} aria-hidden="true" />
+            {locales.map((option) => (
+              <button key={option} type="button" lang={option} aria-pressed={locale === option} onClick={() => setLocale(option)}>
+                {option === 'en' ? 'English' : 'हिंदी'}
+              </button>
+            ))}
+          </div>
+          <p>{labels.description}</p>
+        </div>
       </div>
       <div className="home-guide-tools">
-        <nav aria-label="Jump to a build phase">
-          {constructionPhases.map(({ key, name }) => (
+        <nav aria-label={labels.phaseNav}>
+          {phases.map(({ key, name }) => (
             <a key={key} href={`#phase-${key}`}>{name}<ArrowDown size={14} aria-hidden="true" /></a>
           ))}
         </nav>
         <div className="home-guide-budget">
-          <p>
-            {budget.estimate
-              ? `${budget.isExample ? 'Example' : 'Your estimate'} · ${quantityFormat.format(budget.area)} sq ft · ${rateFormat.format(budget.rate)}/sq ft`
-              : 'Enter a valid area and rate to view stage costs'}
-          </p>
-          <a className="home-text-link" href="#estimator">Edit estimate <ArrowUpRight size={16} aria-hidden="true" /></a>
+          <p>{budgetContext}</p>
+          <a className="home-text-link" href="#estimator">{labels.editEstimate} <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
       </div>
-      <p className="home-guide-note">
-        Stage amounts use BuildSpace’s illustrative budget shares for materials and labour before allowances. Coordinate concealed plumbing and electrical work with your site schedule.
-      </p>
-      {constructionPhases.map((phase, index) => (
+      <p className="home-guide-note">{labels.note}</p>
+      {phases.map((phase, index) => (
         <section key={phase.key} id={`phase-${phase.key}`} className="home-guide-phase" aria-labelledby={`phase-${phase.key}-heading`}>
           <div className="home-guide-phase-heading">
             <div>
               <h3 id={`phase-${phase.key}-heading`}>{phase.name}</h3>
               <p>{phase.description}</p>
             </div>
-            {budget.estimate && <p className="home-phase-cost">Phase allowance <strong>≈ {currency.format(budget.phaseTotals[index].value)}</strong></p>}
+            {budget.estimate && <p className="home-phase-cost">{labels.phaseCost} <strong>≈ {currency.format(budget.phaseTotals[index].value)}</strong></p>}
           </div>
           <div className="home-stage-grid">
-            {phase.stages.map((stage) => <StageCard stage={stage} cost={budget.stagesByKey.get(stage.key)} key={stage.key} />)}
+            {phase.stages.map((stage) => <StageCard stage={stage} cost={budget.stagesByKey.get(stage.key)} key={stage.key} locale={locale} />)}
           </div>
         </section>
       ))}
       <p className="home-guide-reference">
-        For permits and project-specific requirements, consult your local authority and design team.
-        {' '}<a href="https://www.bis.gov.in/guide-for-homeowners-and-homebuyers/?lang=en">BIS homeowner guides <ArrowUpRight size={13} aria-hidden="true" /></a>
+        {labels.reference}
+        {' '}<a href="https://www.bis.gov.in/guide-for-homeowners-and-homebuyers/?lang=en">{labels.referenceLink} <ArrowUpRight size={13} aria-hidden="true" /></a>
       </p>
     </section>
   );

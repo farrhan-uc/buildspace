@@ -18,7 +18,7 @@ type ConstructionPhase = {
   stages: readonly ConstructionStage[];
 };
 
-export const constructionPhases: readonly ConstructionPhase[] = [
+export const constructionPhases = [
   {
     key: "groundwork",
     name: "Groundwork",
@@ -235,9 +235,13 @@ export const constructionPhases: readonly ConstructionPhase[] = [
       },
     ],
   },
-];
+] as const satisfies readonly ConstructionPhase[];
 
-export const constructionStages = constructionPhases.flatMap((phase) => phase.stages);
+export type PhaseKey = (typeof constructionPhases)[number]['key'];
+export type StageKey = (typeof constructionPhases)[number]['stages'][number]['key'];
+type IndexedStage = ConstructionStage & { key: StageKey };
+
+export const constructionStages = constructionPhases.flatMap<IndexedStage>((phase) => phase.stages);
 
 export const faqs = [
   { q: 'Is BuildSpace free to try?', a: 'Yes. You can use the quick estimator without an account or create a free account to save a detailed estimate.' },

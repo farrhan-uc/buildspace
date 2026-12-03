@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Calculator, CircleHelp, HardHat, Layers3, ListChecks, LogIn, Store } from 'lucide-react';
+import { useLanguage } from '@/components/language-provider';
 import { NavigationMenu } from '@/components/navigation-menu';
 import { getAuthPageHref, toolDestinations } from '@/lib/tool-return';
 import { Logo } from './logo';
@@ -17,6 +18,7 @@ const links = [
 ] as const;
 
 export function SiteHeader() {
+  const { locale, t } = useLanguage();
   const header = useRef<HTMLElement>(null);
   const [activeSection, setActiveSection] = useState('');
 
@@ -58,7 +60,7 @@ export function SiteHeader() {
   }, []);
 
   const navigation = links.map(({ href, label, icon: Icon }) => {
-    const content = <><Icon size={16} aria-hidden="true" />{label}</>;
+    const content = <><Icon size={16} aria-hidden="true" />{href === '#stages' ? <span lang={locale}>{t('stageGuide')}</span> : label}</>;
     return href.startsWith('#')
       ? <a key={href} className="build-nav-link" href={href} aria-current={activeSection === href ? 'location' : undefined}>{content}</a>
       : <Link key={href} className="build-nav-link" href={getAuthPageHref('/login', href)} prefetch={false}>{content}</Link>;
@@ -77,7 +79,7 @@ export function SiteHeader() {
         </div>
         <div className="build-header-compact">
           <a className="build-header-quick-link" href="#stages" aria-current={activeSection === '#stages' ? 'location' : undefined}>
-            <Layers3 size={16} aria-hidden="true" />13 Stages
+            <Layers3 size={16} aria-hidden="true" /><span lang={locale}>{t('stageGuide')}</span>
           </a>
           <NavigationMenu>
             <nav aria-label="Primary mobile" className="build-nav-panel-links">{navigation}</nav>

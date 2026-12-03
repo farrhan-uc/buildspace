@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 export default function StagesPage() {
   return (
     <div className="buildspace-home">
-      <h1 className="sr-only">13 construction stages</h1>
       <EstimatePreview inWorkspace />
     </div>
   );

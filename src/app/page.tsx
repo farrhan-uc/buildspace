@@ -9,7 +9,7 @@ import { EstimatePreview } from '@/components/landing/estimate-preview';
 
 export default function HomePage() {
   return (
-    <div className="buildspace-home">
+    <div className="buildspace-home" lang="en">
       <a className="home-skip" href="#main-content">Skip to content</a>
       <SiteHeader />
       <main id="main-content" tabIndex={-1}>

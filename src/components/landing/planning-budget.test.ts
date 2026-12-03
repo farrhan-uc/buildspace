@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { constructionStages } from './content';
+import { constructionPhases, constructionStages } from './content';
 import { exampleRate, getPlanningBudget } from './planning-budget';
+import { hindiPhases, hindiStages } from './stage-translations';
 
 describe('the public stage guide budget', () => {
   it('pairs all 13 engine stages with distinct illustrations and practical details', () => {
@@ -27,6 +28,23 @@ describe('the public stage guide budget', () => {
     expect(budget.isExample).toBe(true);
     expect(budget.estimate?.projectTotal).toBe(1000 * exampleRate);
     expect(budget.stagesByKey.get('doors-windows')).toBe(87_500);
+  });
+
+  it('covers every phase and all stage detail fields in Hindi', () => {
+    const devanagari = /[\u0900-\u097f]/;
+    for (const phase of constructionPhases) {
+      expect(hindiPhases[phase.key].name).toMatch(devanagari);
+      expect(hindiPhases[phase.key].description).toMatch(devanagari);
+    }
+    for (const stage of constructionStages) {
+      const { label, alt, description, scope, materials, checks, costDrivers } = hindiStages[stage.key];
+      expect(scope).toHaveLength(stage.scope.length);
+      expect(materials).toHaveLength(stage.materials.length);
+      expect(checks).toHaveLength(stage.checks.length);
+      for (const text of [label, alt, description, costDrivers, ...scope, ...materials, ...checks]) {
+        expect(text).toMatch(devanagari);
+      }
+    }
   });
 
   it('updates all stage allowances and reconciles the quote total', () => {
