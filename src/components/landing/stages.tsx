@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import { ArrowDown, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
-import { LocaleToggle } from '@/components/locale-switcher';
 import type { Locale } from '@/lib/i18n';
 import { constructionPhases, constructionStages, type ConstructionStage, type StageKey } from './content';
 import { estimatorLabels, guideLabels } from './planning-labels';
@@ -80,10 +79,7 @@ export function Stages({ budget }: { budget: PlanningBudget }) {
           <p className="home-eyebrow">{labels.eyebrow}</p>
           <h2 id="stages-heading">{labels.heading} <em>{labels.headingAccent}</em></h2>
         </div>
-        <div className="home-guide-intro">
-          <LocaleToggle className="home-guide-language" label={labels.language} icon />
-          <p>{labels.description}</p>
-        </div>
+        <p>{labels.description}</p>
       </div>
       <div className="home-guide-tools">
         <nav aria-label={labels.phaseNav}>

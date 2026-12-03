@@ -12,8 +12,8 @@ import { NavigationMenu } from '@/components/navigation-menu';
 import { getAuthPageHref, getPostLoginPath } from '@/lib/tool-return';
 
 const appLinks = [
-  { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
   { href: '/stages', label: 'stageGuide', icon: Layers3 },
+  { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
   { href: '/service-providers', label: 'serviceProviders', icon: HardHat },
   { href: '/suppliers', label: 'materials', icon: Store },
   { href: '/visualizer', label: 'visualizer', icon: Box },
@@ -82,7 +82,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       <a href="#app-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brass focus:px-4 focus:py-2 focus:text-slate-950">{t('skipContent')}</a>
       <header className="build-header build-header-workspace">
         <div className="build-header-inner">
-          <Link href="/dashboard" aria-label={t('dashboardLink')} className="build-header-brand"><Logo /></Link>
+          <Link href="/stages" aria-label={t('stageGuideLink')} className="build-header-brand"><Logo /></Link>
           <nav aria-label={t('appNav')} className="build-header-nav">{navigation}</nav>
           <div className="build-header-actions">
             <div className="build-header-desktop">{actions}</div>

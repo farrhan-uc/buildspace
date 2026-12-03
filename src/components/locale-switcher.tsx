@@ -1,14 +1,12 @@
 'use client';
 
 import { locales } from '@/lib/i18n';
-import { Languages } from 'lucide-react';
 import { useLanguage } from './language-provider';
 
-export function LocaleToggle({ className, label, icon = false }: { className: string; label?: string; icon?: boolean }) {
+export function LocaleToggle({ className }: { className: string }) {
   const { locale, setLocale, t } = useLanguage();
   return (
-    <div className={className} role="group" aria-label={label ?? t('language')}>
-      {icon && <Languages size={18} aria-hidden="true" />}
+    <div className={className} role="group" aria-label={t('language')}>
       {locales.map((option) => (
         <button key={option} type="button" lang={option} onClick={() => setLocale(option)} aria-pressed={locale === option}>
           {option === 'en' ? 'English' : 'हिंदी'}

@@ -194,35 +194,6 @@ html[lang='hi'] .buildspace-home :is(.home-hero h1, .home-faq h2, .home-section 
 }
 .home-section-head > p { max-width: 21rem; color: var(--home-muted); padding-bottom: .22rem; }
 .home-build-guide { padding-bottom: clamp(3rem, 5vw, 5rem); }
-.home-guide-intro { display: grid; justify-items: end; gap: .75rem; }
-.home-guide-intro > p { max-width: 21rem; padding-bottom: .22rem; color: var(--home-muted); }
-.home-guide-language {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .25rem;
-  border: 1px solid var(--home-line);
-  border-radius: 12px;
-  background: var(--home-surface);
-  color: var(--home-ink);
-}
-.home-guide-language > svg { flex: none; margin-inline: .5rem .125rem; color: var(--home-accent); }
-.home-guide-language button {
-  min-width: 4rem;
-  min-height: 44px;
-  padding: .35rem .7rem;
-  border-radius: 7px;
-  font-size: .85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color .18s, color .18s;
-}
-.home-guide-language button[lang="en"] { font-family: var(--font-sans), sans-serif; }
-.home-guide-language button[lang="hi"] { font-family: var(--font-guide-hindi), 'Nirmala UI', sans-serif; }
-.home-guide-language button:hover { background: var(--home-bg); }
-.home-guide-language button[aria-pressed="true"] { background: var(--home-dark); color: var(--home-surface); font-weight: 750; }
-.buildspace-home .home-guide-language button:focus-visible { outline-color: var(--home-accent); outline-offset: 2px; }
-.home-guide-language button { scroll-margin-block: 6rem 1rem; }
 .home-guide-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding-block: .5rem; border-block: 1px solid var(--home-line); }
 .home-guide-tools nav { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
 .home-guide-tools nav a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .42rem; border-radius: 6px; padding-inline: .65rem; background: #eee8dc; color: var(--home-ink); font-size: .8rem; font-weight: 650; transition: background .2s, color .2s; }
@@ -455,7 +426,6 @@ html[lang='hi'] .buildspace-home :is(.home-hero h1, .home-faq h2, .home-section 
 }
 @media (max-width: 700px) {
   .home-build-guide .home-section-head { flex-direction: column; align-items: start; gap: .85rem; }
-  .home-guide-intro { justify-items: start; }
 }
 @media (max-width: 620px) {
   .home-container { width: calc(100% - 36px); }
@@ -487,6 +457,5 @@ html[lang='hi'] .buildspace-home :is(.home-hero h1, .home-faq h2, .home-section 
 }
 @media (prefers-reduced-motion: reduce) {
   .buildspace-home *, .buildspace-home *::before, .buildspace-home *::after { animation: none !important; transition: none !important; }
-  .home-guide-language button { transition: none; }
   .home-stage-card:is(:hover,:focus-within) img, .home-button:active, .home-button:hover svg, .home-text-link:hover svg { transform: none; }
 }
