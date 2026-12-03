@@ -1,151 +1,84 @@
-export type SupplierCategory =
-  | 'cement'
-  | 'steel'
-  | 'sand'
-  | 'aggregate'
-  | 'tiles'
-  | 'sanitary'
-  | 'hardware';
+export const supplierRadiusKm = 15;
+
+export const supplierCategories = [
+  { key: 'all', label: 'All materials', hindi: 'सभी सामग्री', query: 'building material suppliers' },
+  { key: 'cement', label: 'Cement', hindi: 'सीमेंट', query: 'cement dealers building supplies' },
+  { key: 'steel', label: 'Steel', hindi: 'स्टील', query: 'TMT steel and rebar dealers' },
+  { key: 'sand', label: 'Sand', hindi: 'रेत', query: 'construction sand suppliers' },
+  { key: 'aggregate', label: 'Aggregate', hindi: 'गिट्टी', query: 'stone aggregate and ready mix concrete suppliers' },
+  { key: 'tiles', label: 'Tiles', hindi: 'टाइलें', query: 'floor tile shops' },
+  { key: 'sanitary', label: 'Bath & plumbing', hindi: 'सैनिटरी और प्लंबिंग', query: 'sanitaryware and plumbing supply shops' },
+  { key: 'hardware', label: 'Hardware', hindi: 'हार्डवेयर', query: 'construction hardware stores' },
+] as const;
+
+export type SupplierCategory = (typeof supplierCategories)[number]['key'];
+export type SupplierCoordinates = { lat: number; lng: number };
+export type SupplierLocation = { query: string } | (SupplierCoordinates & { label?: string; query?: never });
+export type SupplierSearch = { location: SupplierLocation; category: SupplierCategory; locale: 'en' | 'hi' };
+
+export type SupplierArea = {
+  label: string;
+  coordinates: SupplierCoordinates;
+  query?: string;
+  geocoded?: boolean;
+};
 
 export type Supplier = {
   id: string;
   name: string;
   category: SupplierCategory;
-  rating: number;
-  distanceKm: number;
-  etaMinutes: number;
-  phone: string;
-  address: string;
-  city: string;
-  verified: boolean;
-  priceBand: string;
-  coordinates: {
-    lat: number;
-    lng: number;
+  source: 'google-maps' | 'openstreetmap' | 'business';
+  sourceUrl: string;
+  address?: string;
+  distanceKm?: number;
+  phone?: string;
+  rating?: number;
+  ratingCount?: number;
+  attributions?: { name: string; url?: string }[];
+};
+
+export type SupplierSearchResult = { area: SupplierArea; suppliers: Supplier[]; partial?: boolean };
+export type SupplierSearchError = 'invalid' | 'unauthorized' | 'area-not-found' | 'unavailable';
+
+export function supplierMapsUrl(query: string, placeId?: string) {
+  const params = new URLSearchParams({ api: '1', query });
+  if (placeId) params.set('query_place_id', placeId);
+  return 'https://www.google.com/maps/search/?' + params;
+}
+
+export function supplierSearchOnMaps(category: SupplierCategory, location: SupplierLocation) {
+  const term = supplierCategories.find(({ key }) => key === category)?.query ?? supplierCategories[0].query;
+  const area = typeof location.query === 'string' ? location.query + ', India' : location.lat + ',' + location.lng;
+  return supplierMapsUrl(term + ' near ' + area);
+}
+
+export function parseSupplierSearch(input: unknown): SupplierSearch | null {
+  if (!input || typeof input !== 'object') return null;
+  const { location, category, locale } = input as Partial<SupplierSearch>;
+  const material = supplierCategories.find(({ key }) => key === category);
+  if (!location || typeof location !== 'object' || !material) return null;
+  if (typeof location.query === 'string') {
+    const query = location.query.normalize('NFKC').trim().replace(/\s+/g, ' ').replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966));
+    if (query.length < 2 || query.length > 90 || !/[\p{L}\p{N}]/u.test(query)) return null;
+    return { location: { query }, category: material.key, locale: locale === 'hi' ? 'hi' : 'en' };
+  }
+  if (typeof location.lat !== 'number' || typeof location.lng !== 'number' ||
+      !(location.lat >= 6.5 && location.lat <= 37.2 && location.lng >= 68 && location.lng <= 98)) return null;
+  return {
+    location: {
+      lat: Math.round(location.lat * 100) / 100,
+      lng: Math.round(location.lng * 100) / 100,
+      label: typeof location.label === 'string' ? location.label.trim().slice(0, 130) : undefined,
+    },
+    category: material.key,
+    locale: locale === 'hi' ? 'hi' : 'en',
   };
-  serviceTags: string[];
-};
+}
 
-export const mockSuppliers: Supplier[] = [
-  {
-    id: 'kota-cement-1',
-    name: 'Kota Cement House',
-    category: 'cement',
-    rating: 4.7,
-    distanceKm: 3.8,
-    etaMinutes: 12,
-    phone: '+91 98290 11732',
-    address: 'Talwandi Road, Kota',
-    city: 'Kota',
-    verified: true,
-    priceBand: '₹420–₹480 / bag',
-    coordinates: { lat: 25.1828, lng: 75.8525 },
-    serviceTags: ['OPC 43', 'Bulk rate', 'Dispatch'],
-  },
-  {
-    id: 'kota-steel-1',
-    name: 'Rajasthan Steel Mart',
-    category: 'steel',
-    rating: 4.8,
-    distanceKm: 5.2,
-    etaMinutes: 16,
-    phone: '+91 94141 20044',
-    address: 'Near Gumanpura Market, Kota',
-    city: 'Kota',
-    verified: true,
-    priceBand: '₹88–₹95 / kg',
-    coordinates: { lat: 25.1737, lng: 75.8402 },
-    serviceTags: ['TMT', 'Cutting', 'Delivery'],
-  },
-  {
-    id: 'kota-sand-1',
-    name: 'Shivam River Sand Co.',
-    category: 'sand',
-    rating: 4.5,
-    distanceKm: 7.4,
-    etaMinutes: 21,
-    phone: '+91 98876 98010',
-    address: 'Madanpura, Kota',
-    city: 'Kota',
-    verified: false,
-    priceBand: '₹65–₹90 / cft',
-    coordinates: { lat: 25.192, lng: 75.8259 },
-    serviceTags: ['River sand', 'Mason mix'],
-  },
-  {
-    id: 'kota-aggregate-1',
-    name: 'Kota Aggregates & RMC',
-    category: 'aggregate',
-    rating: 4.6,
-    distanceKm: 9.1,
-    etaMinutes: 25,
-    phone: '+91 99825 54271',
-    address: 'Industrial Area, Kota',
-    city: 'Kota',
-    verified: true,
-    priceBand: '₹58–₹72 / cft',
-    coordinates: { lat: 25.1671, lng: 75.9018 },
-    serviceTags: ['20mm', 'RMC', 'Mix design'],
-  },
-  {
-    id: 'kota-tile-1',
-    name: 'Apex Tiles & Bath Studio',
-    category: 'tiles',
-    rating: 4.4,
-    distanceKm: 4.7,
-    etaMinutes: 14,
-    phone: '+91 93526 77891',
-    address: 'Bhawani Singh Road, Kota',
-    city: 'Kota',
-    verified: true,
-    priceBand: '₹55–₹120 / sqft',
-    coordinates: { lat: 25.1782, lng: 75.8587 },
-    serviceTags: ['Ceramic', 'Vitrified', 'Dado'],
-  },
-  {
-    id: 'kota-sani-1',
-    name: 'Kota Sanitary Source',
-    category: 'sanitary',
-    rating: 4.3,
-    distanceKm: 6.1,
-    etaMinutes: 18,
-    phone: '+91 90012 33372',
-    address: 'Sangod Road, Kota',
-    city: 'Kota',
-    verified: false,
-    priceBand: '₹1.4k–₹8k / set',
-    coordinates: { lat: 25.1665, lng: 75.8738 },
-    serviceTags: ['Toilets', 'Faucets', 'Pipes'],
-  },
-  {
-    id: 'kota-hardware-1',
-    name: 'Urban Hardware Junction',
-    category: 'hardware',
-    rating: 4.6,
-    distanceKm: 3.3,
-    etaMinutes: 10,
-    phone: '+91 97821 34112',
-    address: 'Mahaveer Nagar, Kota',
-    city: 'Kota',
-    verified: true,
-    priceBand: '₹250–₹1.8k / set',
-    coordinates: { lat: 25.1894, lng: 75.8674 },
-    serviceTags: ['Door fittings', 'Locks', 'Fasteners'],
-  },
-];
-
-export const supplierCategories = [
-  { key: 'all', label: 'All suppliers' },
-  { key: 'cement', label: 'Cement' },
-  { key: 'steel', label: 'Steel' },
-  { key: 'sand', label: 'Sand' },
-  { key: 'aggregate', label: 'Aggregate' },
-  { key: 'tiles', label: 'Tiles' },
-  { key: 'sanitary', label: 'Sanitary' },
-  { key: 'hardware', label: 'Hardware' },
-] as const;
-
-export const getSupplierResults = (category: string = 'all') => {
-  const list = category === 'all' ? mockSuppliers : mockSuppliers.filter((supplier) => supplier.category === category);
-  return [...list].sort((a, b) => a.distanceKm - b.distanceKm);
-};
+export function supplierDistanceKm(from: SupplierCoordinates, to: SupplierCoordinates) {
+  const radians = Math.PI / 180;
+  const lat = (to.lat - from.lat) * radians;
+  const lng = (to.lng - from.lng) * radians;
+  const arc = Math.sin(lat / 2) ** 2 + Math.cos(from.lat * radians) * Math.cos(to.lat * radians) * Math.sin(lng / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(arc)));
+}
