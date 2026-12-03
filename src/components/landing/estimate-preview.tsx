@@ -1,106 +1,104 @@
 'use client';
 
-import { useId, useState } from 'react';
-import { ArrowUpRight, Calculator } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { ArrowDown, ArrowUpRight, Calculator } from 'lucide-react';
 import Link from 'next/link';
-import { buildEstimate, defaultProject } from '@/engine';
-import { constructionPhases } from './content';
-
-const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-const minimumArea = 200;
-const maximumArea = 20000;
+import { defaultProject } from '@/engine';
+import { currency, exampleRate, getPlanningBudget, maximumArea, minimumArea, rateFormat } from './planning-budget';
+import { Stages } from './stages';
 
 export function EstimatePreview() {
   const prefix = useId();
   const [areaInput, setAreaInput] = useState(String(defaultProject.builtUpAreaSqFt));
   const [rateInput, setRateInput] = useState('');
-  const area = Number(areaInput);
-  const quotedRate = rateInput === '' ? undefined : Number(rateInput);
-  const validArea = Number.isInteger(area) && area >= minimumArea && area <= maximumArea;
-  const validRate = quotedRate === undefined || (quotedRate >= 0.01 && Number.isSafeInteger(Math.round(quotedRate * maximumArea)));
-  const estimate = validArea && validRate ? buildEstimate({ builtUpAreaSqFt: area, targetRatePerSqFt: quotedRate }) : null;
-
-  const costsByPhase = constructionPhases.map((phase) => ({
-    name: phase.name,
-    value: estimate?.stages.reduce(
-      (sum, stage) => sum + (phase.stages.some(({ key }) => key === stage.stageKey) ? stage.subtotal : 0),
-      0,
-    ) ?? 0,
-  }));
+  const budget = useMemo(() => getPlanningBudget(areaInput, rateInput), [areaInput, rateInput]);
+  const { estimate, isExample, validArea, validRate } = budget;
+  const allowances = estimate ? estimate.projectTotal - estimate.totalBeforeModifiers : 0;
 
   return (
-    <div className="home-calculator">
-      <div className="home-calc-inputs">
-        <p className="home-calc-title"><Calculator size={19} aria-hidden="true" /> Project inputs</p>
-        <div className="home-calc-fields">
-          <div>
-            <label htmlFor={prefix + '-area'}>Built-up area<span className="sr-only"> in square feet</span></label>
-            <div className="home-calc-field">
-              <input
-                id={prefix + '-area'}
-                type="number"
-                inputMode="numeric"
-                min={minimumArea}
-                max={maximumArea}
-                step={1}
-                value={areaInput}
-                onChange={(event) => setAreaInput(event.target.value)}
-                aria-invalid={!validArea}
-                aria-describedby={!validArea ? prefix + '-error' : undefined}
-              />
-              <span aria-hidden="true">sq ft</span>
-            </div>
-            {!validArea && <p id={prefix + '-error'} className="home-calc-error">Enter a whole number from 200 to 20,000 sq ft.</p>}
+    <div className="home-planning-tools">
+      <section id="estimator" className="home-estimator" aria-labelledby="estimator-heading">
+        <div className="home-container home-estimator-layout">
+          <div className="home-estimator-intro">
+            <p className="home-eyebrow">Quick estimator</p>
+            <h2 id="estimator-heading">Set your <em>build budget.</em></h2>
+            <p>Enter your built-up area and an all-in rate. The guide below updates the allowance for each of the 13 stages.</p>
+            <a className="home-text-link home-estimator-jump" href="#stages"><ArrowDown size={17} aria-hidden="true" /> See the stage allowances</a>
           </div>
-          <div>
-            <label htmlFor={prefix + '-rate'}>Quoted rate <span className="sr-only">in rupees per square foot </span>(optional)</label>
-            <div className="home-calc-field">
-              <input
-                id={prefix + '-rate'}
-                type="number"
-                inputMode="decimal"
-                min={0.01}
-                step="any"
-                value={rateInput}
-                onChange={(event) => setRateInput(event.target.value)}
-                aria-invalid={!validRate}
-                aria-describedby={!validRate ? prefix + '-rate-error' : undefined}
-              />
-              <span aria-hidden="true">₹ / sq ft</span>
+          <div className="home-calculator">
+            <div className="home-calc-inputs">
+              <p className="home-calc-title"><Calculator size={19} aria-hidden="true" /> Project inputs</p>
+              <div className="home-calc-fields">
+                <div>
+                  <label htmlFor={prefix + '-area'}>Built-up area<span className="sr-only"> in square feet</span></label>
+                  <div className="home-calc-field">
+                    <input
+                      id={prefix + '-area'}
+                      type="number"
+                      inputMode="numeric"
+                      min={minimumArea}
+                      max={maximumArea}
+                      step={1}
+                      value={areaInput}
+                      onChange={(event) => setAreaInput(event.target.value)}
+                      aria-invalid={!validArea}
+                      aria-describedby={!validArea ? prefix + '-area-error' : undefined}
+                    />
+                    <span aria-hidden="true">sq ft</span>
+                  </div>
+                  {!validArea && <p id={prefix + '-area-error'} className="home-calc-error">Enter a whole number from 200 to 20,000 sq ft.</p>}
+                </div>
+                <div>
+                  <label htmlFor={prefix + '-rate'}>Quoted rate <span className="sr-only">in rupees per square foot </span>(optional)</label>
+                  <div className="home-calc-field">
+                    <input
+                      id={prefix + '-rate'}
+                      type="number"
+                      inputMode="decimal"
+                      min={0.01}
+                      step="any"
+                      value={rateInput}
+                      placeholder={String(exampleRate)}
+                      onChange={(event) => setRateInput(event.target.value)}
+                      aria-invalid={!validRate}
+                      aria-describedby={prefix + (validRate ? '-rate-hint' : '-rate-error')}
+                    />
+                    <span aria-hidden="true">₹ / sq ft</span>
+                  </div>
+                  {validRate
+                    ? <p id={prefix + '-rate-hint'} className="home-calc-hint">Blank uses the {rateFormat.format(exampleRate)}/sq ft example rate.</p>
+                    : <p id={prefix + '-rate-error'} className="home-calc-error">Enter a valid rate of at least ₹0.01 per sq ft.</p>}
+                </div>
+              </div>
+              <Link className="home-text-link home-calc-link" href="/signup">
+                Create a detailed estimate <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
             </div>
-            {!validRate && <p id={prefix + '-rate-error'} className="home-calc-error">Enter a valid rate of at least ₹0.01 per sq ft.</p>}
+            <div className="home-calc-results">
+              <div aria-live="polite" aria-atomic="true" className="home-calc-total">
+                <p>{isExample ? 'Illustrative construction budget' : 'Quote-based construction budget'}</p>
+                <strong>{estimate ? currency.format(estimate.projectTotal) : '—'}</strong>
+                {estimate && <span>{rateFormat.format(budget.rate)} / sq ft</span>}
+              </div>
+              {estimate && (
+                <div className="home-calc-breakdown">
+                  <div aria-hidden="true" className="home-calc-chart">
+                    {budget.phaseTotals.map(({ key, value }) => <span key={key} style={{ flexGrow: value }} />)}
+                  </div>
+                  <ul aria-label="Cost breakdown by phase and allowances">
+                    {budget.phaseTotals.map(({ key, name, value }) => (
+                      <li key={key}><span><i aria-hidden="true" />{name}</span><b>{currency.format(value)}</b></li>
+                    ))}
+                    <li className="home-calc-allowances"><span>Tax, margin &amp; contingency</span><b>{currency.format(allowances)}</b></li>
+                  </ul>
+                </div>
+              )}
+              <p className="home-calc-note">Check current local rates and scope with your contractor before setting a final budget.</p>
+            </div>
           </div>
         </div>
-        <Link className="home-text-link home-calc-link" href="/signup">
-          Create a detailed estimate <ArrowUpRight size={17} aria-hidden="true" />
-        </Link>
-      </div>
-      <div className="home-calc-results">
-        <div aria-live="polite" aria-atomic="true" className="home-calc-total">
-          <p>{quotedRate === undefined ? 'Estimated construction cost' : 'Quote-based construction budget'}</p>
-          <strong>{estimate ? currency.format(estimate.projectTotal) : '—'}</strong>
-          {estimate && <span>About {currency.format(estimate.perSqFt)} / sq ft</span>}
-        </div>
-        {estimate && (
-          <div className="home-calc-breakdown">
-            <div aria-hidden="true" className="home-calc-chart">
-              {costsByPhase.map(({ name, value }) => (
-                <span key={name} style={{ flexGrow: value }} />
-              ))}
-            </div>
-            <ul aria-label="Cost breakdown before allowances">
-              {costsByPhase.map(({ name, value }) => (
-                <li key={name}><span><i aria-hidden="true" />{name}</span><b>{currency.format(value)}</b></li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <p className="home-calc-note">
-          {quotedRate === undefined
-            ? 'Phase costs exclude allowances. The total includes tax, contractor profit and contingency.'
-            : 'Phase costs exclude allowances. Use a quoted rate that includes tax, contractor profit and contingency.'}
-        </p>
-      </div>
+      </section>
+      <Stages budget={budget} />
     </div>
   );
 }

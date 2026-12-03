@@ -10,7 +10,7 @@ export function Hero() {
           Know what it<br className="home-hero-break" /> costs to <em>build.</em>
         </h1>
         <p className="home-hero-description home-enter home-enter-description">
-          Estimate your construction costs with local rates, from the first footing to the final coat of paint.
+          Plan all 13 stages of your build, from the first footing to the final coat of paint, with a budget based on your area and rate.
         </p>
         <div className="home-hero-actions home-enter home-enter-actions">
           <a className="home-button home-button-accent" href="#estimator">

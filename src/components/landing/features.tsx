@@ -3,7 +3,7 @@ import { stageFactories } from '@/engine';
 
 const features = [
   { icon: Layers3, title: stageFactories.length + ' costed stages', description: 'From excavation to finishing' },
-  { icon: MapPinned, title: 'Kota rate defaults', description: 'Adjust to match your own quotes' },
+  { icon: MapPinned, title: 'Quote-based budgeting', description: 'Use your local contractor’s rate' },
   { icon: ClipboardList, title: 'Itemized material bills', description: 'See quantities, labour and rates' },
 ];
 

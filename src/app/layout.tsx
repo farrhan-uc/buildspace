@@ -9,7 +9,7 @@ const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-serif', displa
 export const metadata: Metadata = {
   title: 'BuildSpace — House cost estimator for Indian builders',
   description:
-    'Estimate the complete cost of a house, from footing to finishing. Stage-wise line items, local Rajasthan pricing and nearby suppliers in one workflow.',
+    'Plan a house build in 13 illustrated stages. Explore scope, materials and site checks, then estimate costs using your built-up area and contractor rate.',
 };
 
 export const viewport: Viewport = {
