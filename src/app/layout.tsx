@@ -1,4 +1,5 @@
 import './globals.css';
+import './navigation.css';
 import { LanguageProvider } from '@/components/language-provider';
 import type { Metadata, Viewport } from 'next';
 import { Fraunces, Inter } from 'next/font/google';

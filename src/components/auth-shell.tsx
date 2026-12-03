@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Box, FileBarChart, Layers3, LayoutDashboard, LogOut, Settings, Store } from 'lucide-react';
+import { Box, FileBarChart, Layers3, LayoutDashboard, LogOut, Plus, Settings, Store } from 'lucide-react';
 import { supabase, getCurrentUser } from '@/lib/supabase';
 import { Logo } from '@/components/landing/logo';
 import { useLanguage } from '@/components/language-provider';
+import { NavigationMenu } from '@/components/navigation-menu';
 
 const appLinks = [
   { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
@@ -40,41 +41,54 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   if (!ready) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-200">Checking access…</div>;
   if (publicRoutes.includes(pathname)) return <>{children}</>;
 
+  const stageGuideActive = pathname === '/stages' || pathname.startsWith('/stages/');
+  const navigation = appLinks.map(({ href, label, icon: Icon }) => (
+    <Link
+      key={href}
+      href={href}
+      className="build-nav-link"
+      aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}
+    >
+      <Icon size={16} aria-hidden="true" />
+      {t(label)}
+    </Link>
+  ));
+  const actions = (
+    <>
+      <Link href="/projects/new" className="build-header-action build-header-primary">
+        <Plus size={16} aria-hidden="true" />{t('newProject')}
+      </Link>
+      <button
+        type="button"
+        className="build-header-action build-header-secondary"
+        onClick={async () => {
+          await supabase.auth.signOut();
+          router.replace('/login');
+          router.refresh();
+        }}
+      >
+        <LogOut size={16} aria-hidden="true" />{t('signOut')}
+      </button>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-ink text-paper">
       <a href="#app-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brass focus:px-4 focus:py-2 focus:text-slate-950">Skip to content</a>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
-          <Link href="/dashboard" aria-label="BuildSpace dashboard" className="shrink-0 self-start sm:self-auto"><Logo /></Link>
-          <nav aria-label="App" className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 text-sm">
-            {appLinks.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
-
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 py-2 ${active ? 'bg-brass/15 text-brass-dark' : 'text-muted hover:bg-brass/10 hover:text-paper'}`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  <span className={href === '/stages' ? 'whitespace-nowrap' : 'sr-only lg:not-sr-only'}>{t(label)}</span>
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-muted"
-              onClick={async () => {
-                await supabase.auth.signOut();
-                router.replace('/login');
-                router.refresh();
-              }}
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">{t('signOut')}</span>
-            </button>
-          </nav>
+      <header className="build-header build-header-workspace">
+        <div className="build-header-inner">
+          <Link href="/dashboard" aria-label="BuildSpace dashboard" className="build-header-brand"><Logo /></Link>
+          <nav aria-label="App" className="build-header-nav">{navigation}</nav>
+          <div className="build-header-actions">{actions}</div>
+          <div className="build-header-compact">
+            <Link href="/stages" className="build-header-quick-link" aria-current={stageGuideActive ? 'page' : undefined}>
+              <Layers3 size={16} aria-hidden="true" />{t('stageGuide')}
+            </Link>
+            <NavigationMenu label={t('menu')}>
+              <nav aria-label="App mobile" className="build-nav-panel-links">{navigation}</nav>
+              <div className="build-nav-panel-actions">{actions}</div>
+            </NavigationMenu>
+          </div>
         </div>
       </header>
       <main id="app-main">{children}</main>

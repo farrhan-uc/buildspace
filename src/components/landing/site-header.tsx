@@ -1,36 +1,92 @@
+'use client';
+
 import Link from 'next/link';
-import { ArrowUpRight, Menu } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Calculator, CircleHelp, Layers3, ListChecks, LogIn } from 'lucide-react';
+import { NavigationMenu } from '@/components/navigation-menu';
 import { Logo } from './logo';
-import { MobileNav } from './mobile-nav';
 
 const links = [
-  { href: '#stages', label: 'Build stages' },
-  { href: '#workflow', label: 'How it works' },
-  { href: '#faq', label: 'FAQ' },
-];
+  { href: '#stages', label: '13 Stages', icon: Layers3 },
+  { href: '#estimator', label: 'Estimator', icon: Calculator },
+  { href: '#workflow', label: 'How it works', icon: ListChecks },
+  { href: '#faq', label: 'FAQ', icon: CircleHelp },
+] as const;
 
 export function SiteHeader() {
+  const header = useRef<HTMLElement>(null);
+  const [activeSection, setActiveSection] = useState('');
+
+  useEffect(() => {
+    const sections = links.map(({ href }) => ({ href, element: document.getElementById(href.slice(1)) }));
+    let frame = 0;
+
+    function updateSection() {
+      frame = 0;
+      const atPageEnd = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 3;
+      const threshold = atPageEnd ? window.innerHeight : (header.current?.offsetHeight ?? 72) + 52;
+      let active = '';
+      let closest = -Infinity;
+
+      for (const { href, element } of sections) {
+        const top = element?.getBoundingClientRect().top;
+        if (top !== undefined && top <= threshold && top > closest) {
+          active = href;
+          closest = top;
+        }
+      }
+
+      setActiveSection(active);
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(updateSection);
+    }
+
+    updateSection();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const navigation = links.map(({ href, label, icon: Icon }) => (
+    <a key={href} className="build-nav-link" href={href} aria-current={activeSection === href ? 'location' : undefined}>
+      <Icon size={16} aria-hidden="true" />
+      {label}
+    </a>
+  ));
+
   return (
-    <header className="home-header">
-      <div className="home-container home-header-inner">
-        <Link href="/" className="home-brand" aria-label="BuildSpace home"><Logo /></Link>
-        <nav className="home-desktop-nav" aria-label="Primary">
-          {links.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
-        </nav>
-        <div className="home-header-actions">
-          <Link className="home-sign-in" href="/login">Sign in</Link>
-          <Link className="home-button home-button-dark home-header-cta" href="/signup">
-            Start a project <ArrowUpRight aria-hidden="true" size={15} />
+    <header className="build-header build-header-public" ref={header}>
+      <div className="build-header-inner">
+        <Link href="/" className="build-header-brand" aria-label="BuildSpace home"><Logo /></Link>
+        <nav className="build-header-nav" aria-label="Primary">{navigation}</nav>
+        <div className="build-header-actions">
+          <Link className="build-header-action build-header-secondary" href="/login">Sign in</Link>
+          <Link className="build-header-action build-header-primary" href="/signup">
+            Start a project <ArrowUpRight aria-hidden="true" size={16} />
           </Link>
         </div>
-        <MobileNav>
-          <summary aria-label="Menu"><Menu aria-hidden="true" size={23} /></summary>
-          <nav aria-label="Primary mobile">
-            {links.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
-            <Link href="/login">Sign in</Link>
-            <Link href="/signup">Start a project <ArrowUpRight aria-hidden="true" size={16} /></Link>
-          </nav>
-        </MobileNav>
+        <div className="build-header-compact">
+          <a className="build-header-quick-link" href="#stages" aria-current={activeSection === '#stages' ? 'location' : undefined}>
+            <Layers3 size={16} aria-hidden="true" />13 Stages
+          </a>
+          <NavigationMenu>
+            <nav aria-label="Primary mobile" className="build-nav-panel-links">{navigation}</nav>
+            <div className="build-nav-panel-actions">
+              <Link className="build-header-action build-header-primary" href="/signup">
+                Start a project <ArrowUpRight aria-hidden="true" size={16} />
+              </Link>
+              <Link className="build-header-action build-header-secondary" href="/login">
+                <LogIn aria-hidden="true" size={16} />Sign in
+              </Link>
+            </div>
+          </NavigationMenu>
+        </div>
       </div>
     </header>
   );
