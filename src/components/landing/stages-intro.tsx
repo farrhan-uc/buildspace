@@ -34,16 +34,16 @@ export function StagesIntro() {
       </div>
       <figure className="stages-intro-figure">
         <Image
-          src="/images/buildspace/finishes.webp"
+          src="/images/buildspace/kota-home.webp"
           alt={l(
-            'Sunlit sandstone living room with wooden doors opening onto a courtyard and a patterned jali screen.',
-            'बलुआ पत्थर की बैठक, आँगन की ओर खुलते लकड़ी के दरवाज़े और जाली से छनकर आती धूप।',
+            'Full exterior of a two-storey sandstone home with a terracotta jali, balcony and landscaped front garden.',
+            'टेरेकोटा की जाली, बालकनी और सामने बगीचे के साथ दो मंज़िला बलुआ पत्थर के घर का पूरा बाहरी दृश्य।',
           )}
           fill
           priority
           sizes="(max-width: 760px) 94vw, (max-width: 1480px) 53vw, 738px"
         />
-        <figcaption>{l('Courtyard home concept', 'आँगन वाले घर की कल्पना')}</figcaption>
+        <figcaption>{l('Kota home concept', 'कोटा के घर का डिज़ाइन')}</figcaption>
       </figure>
     </section>
   );

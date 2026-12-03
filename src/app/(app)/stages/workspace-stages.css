@@ -62,12 +62,10 @@ html[lang="hi"] .stages-intro h1 {
   min-height: 24rem;
   overflow: hidden;
   margin: 0;
-  background: #ad8763;
+  background: #e7ded0;
 }
 .stages-intro-figure img {
-  object-fit: cover;
-  object-position: 58% center;
-  animation: home-image-enter .9s var(--home-ease) both;
+  object-fit: contain;
 }
 .stages-intro-figure figcaption {
   position: absolute;
