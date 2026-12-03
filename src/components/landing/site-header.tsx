@@ -2,13 +2,16 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Calculator, CircleHelp, Layers3, ListChecks, LogIn } from 'lucide-react';
+import { ArrowUpRight, Calculator, CircleHelp, HardHat, Layers3, ListChecks, LogIn, Store } from 'lucide-react';
 import { NavigationMenu } from '@/components/navigation-menu';
+import { getAuthPageHref, toolDestinations } from '@/lib/tool-return';
 import { Logo } from './logo';
 
 const links = [
   { href: '#stages', label: '13 Stages', icon: Layers3 },
   { href: '#estimator', label: 'Estimator', icon: Calculator },
+  { href: '/service-providers', label: toolDestinations['/service-providers'], icon: HardHat },
+  { href: '/suppliers', label: toolDestinations['/suppliers'], icon: Store },
   { href: '#workflow', label: 'How it works', icon: ListChecks },
   { href: '#faq', label: 'FAQ', icon: CircleHelp },
 ] as const;
@@ -18,7 +21,8 @@ export function SiteHeader() {
   const [activeSection, setActiveSection] = useState('');
 
   useEffect(() => {
-    const sections = links.map(({ href }) => ({ href, element: document.getElementById(href.slice(1)) }));
+    const sections = links.filter(({ href }) => href.startsWith('#'))
+      .map(({ href }) => ({ href, element: document.getElementById(href.slice(1)) }));
     let frame = 0;
 
     function updateSection() {
@@ -53,12 +57,12 @@ export function SiteHeader() {
     };
   }, []);
 
-  const navigation = links.map(({ href, label, icon: Icon }) => (
-    <a key={href} className="build-nav-link" href={href} aria-current={activeSection === href ? 'location' : undefined}>
-      <Icon size={16} aria-hidden="true" />
-      {label}
-    </a>
-  ));
+  const navigation = links.map(({ href, label, icon: Icon }) => {
+    const content = <><Icon size={16} aria-hidden="true" />{label}</>;
+    return href.startsWith('#')
+      ? <a key={href} className="build-nav-link" href={href} aria-current={activeSection === href ? 'location' : undefined}>{content}</a>
+      : <Link key={href} className="build-nav-link" href={getAuthPageHref('/login', href)} prefetch={false}>{content}</Link>;
+  });
 
   return (
     <header className="build-header build-header-public" ref={header}>

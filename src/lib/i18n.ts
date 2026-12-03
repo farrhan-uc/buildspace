@@ -6,6 +6,7 @@ export const translations: Record<Locale, Dictionary> = {
   en: {
     language: 'Language', dashboard: 'Dashboard', settings: 'Settings', suppliers: 'Suppliers', reports: 'Reports', visualizer: 'Visualizer',
     menu: 'Menu', newProject: 'New project',
+    serviceProviders: 'Service Providers', materials: 'Materials',
     features: 'Features', stages: 'Stages', stageGuide: '13 Stages', workflow: 'Workflow', faq: 'FAQ', signIn: 'Sign in', getStarted: 'Get started', signOut: 'Sign out',
     createEstimate: 'Create free estimate', startEstimate: 'Start your estimate', seeHow: 'See how it works',
     accessibility: 'Accessibility and UX', ratePreferences: 'Rate preferences', defaultRegion: 'Default region', regionDescription: 'Kota, Rajasthan',
@@ -21,6 +22,7 @@ export const translations: Record<Locale, Dictionary> = {
   hi: {
     language: 'भाषा', dashboard: 'डैशबोर्ड', settings: 'सेटिंग्स', suppliers: 'सप्लायर', reports: 'रिपोर्ट्स', visualizer: 'विज़ुअलाइज़र',
     menu: 'मेनू', newProject: 'नया प्रोजेक्ट',
+    serviceProviders: 'सेवा प्रदाता', materials: 'निर्माण सामग्री',
     features: 'सुविधाएँ', stages: 'चरण', stageGuide: '13 चरण', workflow: 'कार्यप्रवाह', faq: 'सामान्य प्रश्न', signIn: 'साइन इन', getStarted: 'शुरू करें', signOut: 'साइन आउट',
     createEstimate: 'मुफ़्त अनुमान बनाएँ', startEstimate: 'अपना अनुमान शुरू करें', seeHow: 'यह कैसे काम करता है',
     accessibility: 'पहुँच और उपयोग', ratePreferences: 'दर प्राथमिकताएँ', defaultRegion: 'डिफ़ॉल्ट क्षेत्र', regionDescription: 'कोटा, राजस्थान',

@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { authErrorMessage, supabase } from '@/lib/supabase';
+import { getAuthPageHref, getPostLoginPath, getToolDestination, toolDestinations } from '@/lib/tool-return';
 
 export default function LoginPage() {
   const router = useRouter();
+  const next = getToolDestination(useSearchParams().get('next'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,13 +25,13 @@ export default function LoginPage() {
       setError(authErrorMessage(signInError.message));
       return;
     }
-    router.replace('/dashboard');
+    router.replace(getPostLoginPath(next));
     router.refresh();
   };
 
   return (
     <main className="account-page">
-      <AuthCard title="Welcome back" subtitle="Sign in to continue your estimate.">
+      <AuthCard title="Welcome back" subtitle={next ? `Sign in to open ${toolDestinations[next]}.` : 'Sign in to continue your estimate.'}>
         <form className="account-fields" onSubmit={handleLogin}>
           <label>
             Email
@@ -42,8 +44,8 @@ export default function LoginPage() {
           {error && <p className="account-error" role="alert">{error}</p>}
           <button type="submit" className="account-submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
         </form>
-        <Link className="account-link account-recovery" href="/forgot-password">Forgot password?</Link>
-        <p className="account-footer">New here? <Link className="account-link" href="/signup">Create an account</Link></p>
+        <Link className="account-link account-recovery" href={getAuthPageHref('/forgot-password', next)}>Forgot password?</Link>
+        <p className="account-footer">New here? <Link className="account-link" href={getAuthPageHref('/signup', next)}>Create an account</Link></p>
       </AuthCard>
     </main>
   );

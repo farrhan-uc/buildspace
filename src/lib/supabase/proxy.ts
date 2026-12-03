@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getAuthPageHref, getPostLoginPath } from '@/lib/tool-return';
 
 const publicRoutes = ['/', '/login', '/signup', '/forgot-password', '/auth/callback'];
 
@@ -21,7 +22,16 @@ export async function updateSession(request: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   const isPublic = publicRoutes.includes(request.nextUrl.pathname);
-  if (!user && !isPublic) return NextResponse.redirect(new URL('/login', request.url));
-  if (user && ['/login', '/signup'].includes(request.nextUrl.pathname)) return NextResponse.redirect(new URL('/dashboard', request.url));
+  const redirectPath = !user && !isPublic
+    ? getAuthPageHref('/login', request.nextUrl.pathname)
+    : user && ['/login', '/signup'].includes(request.nextUrl.pathname)
+      ? getPostLoginPath(request.nextUrl.searchParams.get('next'))
+      : null;
+
+  if (redirectPath) {
+    const redirectResponse = NextResponse.redirect(new URL(redirectPath, request.url));
+    response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    return redirectResponse;
+  }
   return response;
 }

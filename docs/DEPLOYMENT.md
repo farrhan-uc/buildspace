@@ -20,8 +20,9 @@
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
-4. Deploy the project.
-5. Verify the `/login`, `/dashboard`, `/projects/new`, `/suppliers`, `/visualizer`, and `/reports` routes load correctly.
+4. Apply `supabase/migrations/002_service_providers.sql` to the Supabase project used by the deployment. The migration creates the directory and its access policies for signed-in accounts.
+5. Deploy the project.
+6. Verify `/login`, `/dashboard`, `/projects/new`, `/suppliers`, `/service-providers`, `/visualizer`, and `/reports`. When signed out, open Materials and Service Providers from the homepage and check that signing in opens the selected tool.
 
 ## Mock-safe fallback behavior
 

@@ -1,13 +1,16 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { authErrorMessage, supabase, type AuthRole } from '@/lib/supabase';
+import { getAuthPageHref, getPostLoginPath, getToolDestination, toolDestinations, toolReturnCookie, toolReturnCookiePath } from '@/lib/tool-return';
 
 const roles: AuthRole[] = ['Homeowner', 'Contractor', 'Builder', 'Engineer', 'Supplier'];
 
 export default function SignupPage() {
+  const next = getToolDestination(useSearchParams().get('next'));
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,15 +36,20 @@ export default function SignupPage() {
       setError(authErrorMessage(signUpError.message, 'signup'));
       return;
     }
-    if (data.session) window.location.href = '/dashboard';
-    else setSent(true);
+    if (data.session) {
+      window.location.assign(getPostLoginPath(next));
+      return;
+    }
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${toolReturnCookie}=${next ?? ''}; Path=${toolReturnCookiePath}; Max-Age=${next ? 86400 : 0}; SameSite=Lax${secure}`;
+    setSent(true);
   };
 
   if (sent) {
     return (
       <main className="account-page">
         <AuthCard title="Check your email" subtitle="We sent a confirmation link. Confirm your email, then sign in.">
-          <Link href="/login" className="account-submit">Back to sign in</Link>
+          <Link href={getAuthPageHref('/login', next)} className="account-submit">Back to sign in</Link>
         </AuthCard>
       </main>
     );
@@ -49,7 +57,7 @@ export default function SignupPage() {
 
   return (
     <main className="account-page">
-      <AuthCard title="Create your account" subtitle="Save your project estimates in one place.">
+      <AuthCard title="Create your account" subtitle={next ? `Create an account to open ${toolDestinations[next]}.` : 'Save your project estimates in one place.'}>
         <form className="account-fields" onSubmit={handleSubmit}>
           <label>
             Name
@@ -72,7 +80,7 @@ export default function SignupPage() {
           {error && <p className="account-error" role="alert">{error}</p>}
           <button type="submit" className="account-submit" disabled={loading}>{loading ? 'Creating account…' : 'Create account'}</button>
         </form>
-        <p className="account-footer">Already registered? <Link className="account-link" href="/login">Sign in</Link></p>
+        <p className="account-footer">Already registered? <Link className="account-link" href={getAuthPageHref('/login', next)}>Sign in</Link></p>
       </AuthCard>
     </main>
   );

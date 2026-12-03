@@ -3,17 +3,19 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Box, FileBarChart, Layers3, LayoutDashboard, LogOut, Plus, Settings, Store } from 'lucide-react';
+import { Box, FileBarChart, HardHat, Layers3, LayoutDashboard, LogOut, Plus, Settings, Store } from 'lucide-react';
 import { supabase, getCurrentUser } from '@/lib/supabase';
 import { Logo } from '@/components/landing/logo';
 import { useLanguage } from '@/components/language-provider';
 import { NavigationMenu } from '@/components/navigation-menu';
+import { getAuthPageHref, getPostLoginPath } from '@/lib/tool-return';
 
 const appLinks = [
   { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
   { href: '/stages', label: 'stageGuide', icon: Layers3 },
+  { href: '/service-providers', label: 'serviceProviders', icon: HardHat },
+  { href: '/suppliers', label: 'materials', icon: Store },
   { href: '/visualizer', label: 'visualizer', icon: Box },
-  { href: '/suppliers', label: 'suppliers', icon: Store },
   { href: '/reports', label: 'reports', icon: FileBarChart },
   { href: '/settings', label: 'settings', icon: Settings },
 ] as const;
@@ -30,8 +32,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       if (!active) return;
 
       const isPublic = publicRoutes.includes(pathname);
-      if (!user && !isPublic) router.replace('/login');
-      else if (user && ['/login', '/signup'].includes(pathname)) router.replace('/dashboard');
+      if (!user && !isPublic) router.replace(getAuthPageHref('/login', pathname));
+      else if (user && ['/login', '/signup'].includes(pathname)) {
+        router.replace(getPostLoginPath(new URLSearchParams(window.location.search).get('next')));
+      }
       else setReady(true);
     });
 

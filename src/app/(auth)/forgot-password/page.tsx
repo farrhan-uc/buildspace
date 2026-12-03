@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { supabase } from '@/lib/supabase';
+import { getAuthPageHref } from '@/lib/tool-return';
 
 export default function ForgotPasswordPage() {
+  const loginHref = getAuthPageHref('/login', useSearchParams().get('next'));
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -27,7 +30,7 @@ export default function ForgotPasswordPage() {
     <main className="account-page">
       <AuthCard title="Reset your password" subtitle={sent ? 'Check your inbox for the reset link.' : 'We will email you a secure reset link.'}>
         {sent ? (
-          <Link href="/login" className="account-submit">Back to sign in</Link>
+          <Link href={loginHref} className="account-submit">Back to sign in</Link>
         ) : (
           <>
             <form className="account-fields" onSubmit={submit}>
@@ -38,7 +41,7 @@ export default function ForgotPasswordPage() {
               {error && <p className="account-error" role="alert">{error}</p>}
               <button type="submit" className="account-submit" disabled={loading}>{loading ? 'Sending…' : 'Send reset link'}</button>
             </form>
-            <Link className="account-link account-recovery" href="/login">Back to sign in</Link>
+            <Link className="account-link account-recovery" href={loginHref}>Back to sign in</Link>
           </>
         )}
       </AuthCard>
