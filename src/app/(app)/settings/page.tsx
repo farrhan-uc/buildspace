@@ -1,61 +1,214 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, ArrowUpRight, Calculator, Check, ChevronRight, Languages, Mail, UserRound } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '@/components/language-provider';
-import { LocaleSwitcher } from '@/components/locale-switcher';
+import { LocaleToggle } from '@/components/locale-switcher';
 import { supabase } from '@/lib/supabase';
+import '../../home.css';
+import './settings.css';
+
+const defaultRegion = 'Kota, Rajasthan';
+const maxLength = 120;
+
+type ProfileFields = { name: string; city: string };
+type LoadedProfile = { id: string; email?: string; fields: ProfileFields; exists: boolean };
+type ProfileStatus = 'loading' | 'ready' | 'signedOut' | 'loadError' | 'saving' | 'saved' | 'saveError';
 
 export default function SettingsPage() {
   const { t, l } = useLanguage();
-  const [name, setName] = useState('');
-  const [city, setCity] = useState('Kota, Rajasthan');
-  const [status, setStatus] = useState<'saved' | 'error'>();
-  useEffect(() => { void (async () => { const { data } = await supabase.auth.getUser(); if (!data.user) return; const { data: profile } = await supabase.from('profiles').select('name, city').eq('id', data.user.id).maybeSingle(); setName(profile?.name ?? data.user.user_metadata?.name ?? ''); setCity(profile?.city ?? 'Kota, Rajasthan'); })(); }, []);
-  const saveProfile = async () => { const { data: { user } } = await supabase.auth.getUser(); if (!user) return; const { error } = await supabase.from('profiles').upsert({ id: user.id, name: name.trim().slice(0, 120), city: city.trim().slice(0, 120) }); setStatus(error ? 'error' : 'saved'); setTimeout(() => setStatus(undefined), 2500); };
+  const [profile, setProfile] = useState<LoadedProfile>();
+  const [draft, setDraft] = useState<ProfileFields>({ name: '', city: defaultRegion });
+  const [status, setStatus] = useState<ProfileStatus>('loading');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (!active) return;
+        if (!user) {
+          setStatus(authError?.name === 'AuthRetryableFetchError' ? 'loadError' : 'signedOut');
+          return;
+        }
+
+        const { data, error } = await supabase.from('profiles').select('name, city').eq('id', user.id).maybeSingle();
+        if (!active) return;
+        if (error) {
+          setStatus('loadError');
+          return;
+        }
+
+        const metadataName = user.user_metadata?.name;
+        const fields = {
+          name: data?.name ?? (typeof metadataName === 'string' ? metadataName : ''),
+          city: data?.city ?? defaultRegion,
+        };
+        setProfile({ id: user.id, email: user.email, fields, exists: data !== null });
+        setDraft(fields);
+        setStatus('ready');
+      } catch {
+        if (active) setStatus('loadError');
+      }
+    }
+
+    void loadProfile();
+    return () => { active = false; };
+  }, [loadAttempt]);
+
+  const dirty = Boolean(profile && (draft.name !== profile.fields.name || draft.city !== profile.fields.city));
+  const saving = status === 'saving';
+  const signedOut = status === 'signedOut';
+  const profileTitle = l('Profile', 'प्रोफ़ाइल');
+  const languageTitle = t('language');
+  const ratesTitle = l('Estimate rates', 'अनुमान की दरें');
+  const sectionLinks = [
+    { href: '#profile', label: profileTitle, icon: UserRound },
+    { href: '#language', label: languageTitle, icon: Languages },
+    { href: '#rates', label: ratesTitle, icon: Calculator },
+  ];
+
+  function updateField(field: keyof ProfileFields, value: string) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    if (status !== 'ready') setStatus('ready');
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!profile || saving || signedOut || (profile.exists && !dirty)) return;
+    setStatus('saving');
+
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError?.name === 'AuthRetryableFetchError') {
+        setStatus('saveError');
+        return;
+      }
+      if (user?.id !== profile.id) {
+        setStatus('signedOut');
+        return;
+      }
+
+      const fields = { name: draft.name.trim().slice(0, maxLength), city: draft.city.trim().slice(0, maxLength) };
+      const { error } = await supabase.from('profiles').upsert({ id: user.id, ...fields });
+      if (error) {
+        setStatus('saveError');
+        return;
+      }
+      setProfile({ ...profile, fields, exists: true });
+      setDraft(fields);
+      setStatus('saved');
+    } catch {
+      setStatus('saveError');
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
-      <h1 className="text-4xl font-semibold text-paper">{t('settings')}</h1>
-      <div className="mt-8 space-y-6 rounded-[28px] border border-white/10 bg-white/5 p-6">
-        <div>
-          <div className="text-sm uppercase tracking-[0.2em] text-brass">{l("Profile", "प्रोफ़ाइल")}</div>
-          <div className="mt-3 grid gap-4 md:grid-cols-2">
-            <label className="block text-sm text-slate-200">
-              {l("Name", "नाम")}
-              <input aria-label={l("Name", "नाम")} value={name}
-              onChange={(event) => setName(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper" />
-            </label>
-            <label className="block text-sm text-slate-200">
-              {l("Default region", "डिफ़ॉल्ट क्षेत्र")}
-              <input aria-label={t('defaultRegion')} value={city}
-              onChange={(event) => setCity(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper" />
-            </label>
-          </div>
-        </div>
+    <div className="buildspace-home settings-page">
+      <div className="home-container settings-container">
+        <header className="settings-masthead">
+          <h1>{t('settings')}</h1>
+          <p>{l('Manage your profile, display language and estimate rates.', 'अपनी प्रोफ़ाइल और भाषा सँभालें और लागत अनुमान की दरें बदलें।')}</p>
+        </header>
 
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={saveProfile} className="rounded-full bg-brass px-5 py-2.5 text-sm font-medium text-slate-950">{l("Save profile", "प्रोफ़ाइल सहेजें")}</button>
-          {status === 'saved' && <span role="status" className="text-sm text-emerald-300">{t('saved')}</span>}
-          {status === 'error' && <span role="alert" className="text-sm text-rose-300">{t('somethingWrong')}</span>}
-        </div>
+        <div className="settings-layout">
+          <nav className="settings-navigation" aria-label={l('Settings sections', 'सेटिंग्स के अनुभाग')}>
+            <ul>
+              {sectionLinks.map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <a href={href}><Icon size={18} aria-hidden="true" />{label}<ChevronRight size={15} aria-hidden="true" /></a>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        <LocaleSwitcher />
+          <div className="settings-sections">
+            <section className="settings-card" id="profile" aria-labelledby="settings-profile-heading" tabIndex={-1}>
+              <header className="settings-card-heading">
+                <h2 id="settings-profile-heading">{profileTitle}</h2>
+                <p>{l('Update your name and default region.', 'अपना नाम और डिफ़ॉल्ट क्षेत्र बदलें।')}</p>
+              </header>
 
-        <div>
-          <div className="text-sm uppercase tracking-[0.2em] text-brass">{t('ratePreferences')}</div>
-          <div className="mt-3 rounded-2xl border border-white/10 bg-slate-950/40 p-4 text-slate-300">
-            {l("Estimates start with example rates. Enter your contractor’s or supplier’s rates in the project wizard.", "अनुमान उदाहरण की दरों से शुरू होते हैं। प्रोजेक्ट बनाते समय अपने ठेकेदार या सप्लायर की दरें भरें।")}
-          </div>
-        </div>
+              {status === 'loading' && <p className="settings-profile-message" role="status">{l('Loading your profile…', 'आपकी प्रोफ़ाइल लोड हो रही है…')}</p>}
+              {status === 'loadError' && (
+                <div className="settings-profile-message">
+                  <p role="alert">{l('Your profile could not be loaded.', 'आपकी प्रोफ़ाइल लोड नहीं हो सकी।')}</p>
+                  <button type="button" className="home-text-link" onClick={() => { setStatus('loading'); setLoadAttempt((attempt) => attempt + 1); }}>
+                    {l('Try again', 'फिर कोशिश करें')} <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+              {signedOut && (
+                <div className="settings-profile-message">
+                  <p role="alert">{l('Sign in again to edit your profile.', 'प्रोफ़ाइल बदलने के लिए फिर से साइन इन करें।')}</p>
+                  <Link href="/login" className="home-text-link">{t('signIn')} <ArrowRight size={16} aria-hidden="true" /></Link>
+                </div>
+              )}
+              {profile && !signedOut && (
+                <>
+                  {profile.email && (
+                    <div className="settings-account">
+                      <span className="settings-account-icon"><Mail size={18} aria-hidden="true" /></span>
+                      <div>
+                        <p className="settings-account-label">{l('Sign-in email', 'साइन इन का ईमेल')}</p>
+                        <p className="settings-account-value" dir="auto">{profile.email}</p>
+                      </div>
+                    </div>
+                  )}
+                  <form className="settings-profile-form" onSubmit={saveProfile}>
+                    <div className="settings-fields">
+                      <div className="settings-field">
+                        <label htmlFor="settings-name">{t('name')}</label>
+                        <input id="settings-name" name="name" autoComplete="name" maxLength={maxLength} disabled={saving} value={draft.name}
+                          onChange={(event) => updateField('name', event.currentTarget.value)} />
+                      </div>
+                      <div className="settings-field">
+                        <label htmlFor="settings-city">{t('defaultRegion')}</label>
+                        <input id="settings-city" name="city" aria-describedby="settings-city-hint" maxLength={maxLength} disabled={saving} value={draft.city}
+                          onChange={(event) => updateField('city', event.currentTarget.value)} />
+                        <p id="settings-city-hint">{l('City and state, for example Kota, Rajasthan.', 'शहर और राज्य, जैसे कोटा, राजस्थान।')}</p>
+                      </div>
+                    </div>
+                    <div className="settings-form-footer">
+                      <div className="settings-save-feedback">
+                        {status === 'saved' && <p className="settings-saved" role="status"><Check size={16} aria-hidden="true" />{l('Profile saved.', 'प्रोफ़ाइल सहेज ली गई।')}</p>}
+                        {status === 'saveError' && <p className="settings-error" role="alert">{l('Could not save your profile. Try again.', 'प्रोफ़ाइल सहेजी नहीं जा सकी। फिर कोशिश करें।')}</p>}
+                      </div>
+                      <div className="settings-form-actions">
+                        {dirty && <button type="button" className="home-text-link" disabled={saving} onClick={() => { setDraft(profile.fields); setStatus('ready'); }}>
+                          {l('Discard changes', 'बदलाव हटाएँ')}
+                        </button>}
+                        <button type="submit" className="home-button home-button-accent" disabled={saving || (profile.exists && !dirty)}>
+                          {saving ? t('saving') : l('Save profile', 'प्रोफ़ाइल सहेजें')}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </>
+              )}
+            </section>
 
-        <div>
-          <div className="text-sm uppercase tracking-[0.2em] text-brass">{t('accessibility')}</div>
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-4 text-sm text-slate-300">
-              {l("Buttons and text use high contrast throughout the workspace.", "पूरे कार्यक्षेत्र में बटन और टेक्स्ट को साफ़ दिखाने के लिए रंगों का अच्छा कॉन्ट्रास्ट रखा गया है।")}
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-4 text-sm text-slate-300">
-              {l("Form fields have labels, and key project pages are available in the header.", "फ़ॉर्म के हर फ़ील्ड का लेबल है और प्रोजेक्ट के मुख्य पेज हेडर से खुलते हैं।")}
-            </div>
+            <section className="settings-card settings-language" id="language" aria-labelledby="settings-language-heading" tabIndex={-1}>
+              <header className="settings-card-heading">
+                <h2 id="settings-language-heading">{languageTitle}</h2>
+                <p>{l('Changes apply immediately and are remembered in this browser.', 'भाषा तुरंत बदलती है और आपकी पसंद इस ब्राउज़र में याद रहती है।')}</p>
+              </header>
+              <LocaleToggle className="build-locale-toggle settings-language-toggle" />
+            </section>
+
+            <section className="settings-card" id="rates" aria-labelledby="settings-rates-heading" tabIndex={-1}>
+              <header className="settings-card-heading">
+                <h2 id="settings-rates-heading">{ratesTitle}</h2>
+                <p>{l('Start with an example budget or enter the rates from your own quote.', 'उदाहरण के बजट से शुरू करें या अपने कोटेशन की दरें भरें।')}</p>
+              </header>
+              <div className="settings-rate-links">
+                <Link className="home-text-link" href="/stages#estimator">{l('Open quick estimator', 'झटपट लागत अनुमान खोलें')} <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                <Link className="home-text-link" href="/projects/new#estimate-rates">{l('Edit rates in a project', 'प्रोजेक्ट की दरें बदलें')} <ArrowUpRight size={16} aria-hidden="true" /></Link>
+              </div>
+            </section>
           </div>
         </div>
       </div>

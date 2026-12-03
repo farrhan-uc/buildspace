@@ -96,8 +96,7 @@
 .build-locale-toggle button[lang="en"] { font-family: var(--font-sans), sans-serif; }
 .build-locale-toggle button[lang="hi"] { font-family: var(--font-guide-hindi), 'Nirmala UI', sans-serif; }
 .build-locale-toggle button:hover { background: var(--nav-active, #4a3e2d); }
-.build-locale-toggle button[aria-pressed="true"] { background: var(--nav-forest, #dfbc75); color: var(--locale-selected-text, #fffaf0); font-weight: 750; }
-.build-locale-toggle-dark { --locale-selected-text: #221d14; }
+.build-locale-toggle button[aria-pressed="true"] { background: var(--nav-forest, #dfbc75); color: #fffaf0; font-weight: 750; }
 .build-header-action { border: 1px solid transparent; }
 .build-header-primary { background: var(--nav-forest); color: #fffaf0; }
 .build-header-primary:hover { background: #3a5542; }

@@ -340,7 +340,7 @@ export default function NewProjectPage() {
         </aside>
       </div>
 
-      <div className="mt-8 rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
+      <div id="estimate-rates" className="mt-8 scroll-mt-24 rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-xl font-semibold text-paper">{l("Editable rate overrides", "सामग्री की दरें बदलें")}</h2>
           <div className="text-xs uppercase tracking-[0.2em] text-slate-400">{locale === 'hi' ? hindiVolatility[modifiers.rateVolatility] : modifiers.rateVolatility}</div>
