@@ -102,4 +102,56 @@ describe('Visualizer API', () => {
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0);
   });
+
+  it('uses Workers AI with configured credentials for moderation, suggestions and FLUX edits', async () => {
+    const account = '0123456789abcdef0123456789abcdef';
+    vi.stubEnv('IMAGE_PROVIDER', '');
+    vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', account);
+    vi.stubEnv('CLOUDFLARE_API_TOKEN', 'workers-test-token');
+    const seeds = new Set<FormDataEntryValue | null>();
+    const mock = vi.fn(async (url: string, init: RequestInit) => {
+      expect(url).toContain(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/`);
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer workers-test-token');
+      if (url.endsWith('/llama-4-scout-17b-16e-instruct')) {
+        const body = JSON.parse(String(init.body));
+        expect(body.messages[1].content[1].image_url.url).toMatch(/^data:image\/jpeg;base64,/);
+        if (body.response_format.json_schema.properties.safe) {
+          return Response.json({ success: true, result: { response: '{"safe":true}' } });
+        }
+        expect(body.messages[1].content[0].text).toContain('Hindi');
+        return Response.json({ success: true, result: { response: { suggestions: ideas } } });
+      }
+
+      expect(url).toMatch(/\/flux-2-klein-4b$/);
+      const form = init.body as FormData;
+      const reference = form.get('input_image_0') as Blob;
+      const metadata = await sharp(Buffer.from(await reference.arrayBuffer())).metadata();
+      expect(metadata.format).toBe('jpeg');
+      expect(form.get('width')).toBe('1536');
+      expect(form.get('height')).toBe('864');
+      expect(form.get('prompt')).toContain('Preserve the original layout, geometry, proportions');
+      seeds.add(form.get('seed'));
+      return Response.json({ success: true, result: { image: png.toString('base64') } });
+    });
+    vi.stubGlobal('fetch', mock);
+
+    expect(await (await handleVisualizer(makeRequest(), 'suggest')).json()).toEqual({ suggestions: ideas });
+    const generated = await handleVisualizer(makeRequest({ n: '2', aspectRatio: '16:9' }), 'generate');
+    expect(generated.status).toBe(200);
+    expect((await generated.json()).images).toHaveLength(2);
+    expect(seeds.size).toBe(2);
+    expect(mock).toHaveBeenCalledTimes(5);
+  });
+
+  it('stops Workers AI processing when the provider flags the input or returns no safety decision', async () => {
+    vi.stubEnv('IMAGE_PROVIDER', 'workers-ai');
+    vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', '0123456789abcdef0123456789abcdef');
+    vi.stubEnv('CLOUDFLARE_API_TOKEN', 'workers-test-token');
+    const mock = vi.fn(async () => Response.json({ success: true, result: { response: { safe: false } } }));
+    mock.mockResolvedValueOnce(Response.json({ success: true, result: { response: { description: 'A house' } } }));
+    vi.stubGlobal('fetch', mock);
+    expect((await handleVisualizer(makeRequest(), 'generate')).status).toBe(502);
+    expect((await handleVisualizer(makeRequest(), 'generate')).status).toBe(422);
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
 });
