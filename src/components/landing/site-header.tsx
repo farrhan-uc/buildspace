@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Calculator, CircleHelp, HardHat, Layers3, ListChecks, LogIn, Store } from 'lucide-react';
+import { ArrowUpRight, Calculator, CircleHelp, HardHat, Layers3, ListChecks, LogIn, Sparkles, Store } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { LocaleToggle } from '@/components/locale-switcher';
 import { NavigationMenu } from '@/components/navigation-menu';
@@ -14,6 +14,7 @@ const links = [
   { href: '#estimator', label: 'estimator', icon: Calculator },
   { href: '/service-providers', label: 'serviceProviders', icon: HardHat },
   { href: '/suppliers', label: 'materials', icon: Store },
+  { href: '/visualizer', label: 'visualizer', icon: Sparkles },
   { href: '#workflow', label: 'howItWorks', icon: ListChecks },
   { href: '#faq', label: 'faq', icon: CircleHelp },
 ] as const;

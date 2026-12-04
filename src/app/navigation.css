@@ -157,6 +157,14 @@
 @media (max-width: 1370px) {
   .build-header-nav svg { display: none; }
 }
+@media (max-width: 1500px) {
+  .build-header-public .build-header-nav svg { display: none; }
+}
+@media (max-width: 1340px) {
+  .build-header-public .build-header-inner { grid-template-columns: minmax(0, 1fr) auto; min-height: 66px; }
+  .build-header-public :is(.build-header-nav, .build-header-desktop) { display: none; }
+  .build-header-public .build-header-compact { display: flex; }
+}
 @media (max-width: 1220px) {
   .build-header-inner { grid-template-columns: minmax(0, 1fr) auto; min-height: 66px; }
   .build-header :is(.build-header-nav, .build-header-desktop) { display: none; }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getAuthPageHref, getPostLoginPath, getToolDestination } from './tool-return';
 
-describe('login continuation for the two tools', () => {
-  it.each(['/suppliers', '/service-providers'])('keeps %s through sign-in and signup', (tool) => {
+describe('tool login continuation', () => {
+  it.each(['/suppliers', '/service-providers', '/visualizer'])('keeps %s through sign-in and signup', (tool) => {
     expect(getAuthPageHref('/login', tool)).toBe(`/login?next=${encodeURIComponent(tool)}`);
     expect(getAuthPageHref('/signup', tool)).toBe(`/signup?next=${encodeURIComponent(tool)}`);
     expect(getPostLoginPath(tool)).toBe(tool);

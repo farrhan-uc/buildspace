@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Box, FileBarChart, HardHat, Layers3, LayoutDashboard, LogOut, Plus, Settings, Store } from 'lucide-react';
+import { FileBarChart, HardHat, Layers3, LayoutDashboard, LogOut, Plus, Settings, Sparkles, Store } from 'lucide-react';
 import { supabase, getCurrentUser } from '@/lib/supabase';
 import { Logo } from '@/components/landing/logo';
 import { useLanguage } from '@/components/language-provider';
@@ -16,7 +16,7 @@ const appLinks = [
   { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
   { href: '/service-providers', label: 'serviceProviders', icon: HardHat },
   { href: '/suppliers', label: 'materials', icon: Store },
-  { href: '/visualizer', label: 'visualizer', icon: Box },
+  { href: '/visualizer', label: 'visualizer', icon: Sparkles },
   { href: '/reports', label: 'reports', icon: FileBarChart },
   { href: '/settings', label: 'settings', icon: Settings },
 ] as const;
