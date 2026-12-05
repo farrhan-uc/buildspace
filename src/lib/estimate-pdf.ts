@@ -2,6 +2,7 @@ import type { Content, CustomTableLayout, TableCell, TDocumentDefinitions } from
 import type { EstimateResult, ProjectInput, StageResult } from '@/engine';
 import { cpwdBenchmarkUrl, kotaSupplierUrl, rajasthanBuildingRatesUrl } from '@/engine/rates';
 import { estimateItemName, estimateItemUnit, estimateStageName } from './estimate-language';
+import { getEstimateCostBreakdown } from './estimate-summary';
 import type { Locale } from './i18n';
 
 const palette = {
@@ -72,15 +73,11 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
     [l('Kitchens', 'रसोई'), qty(project.kitchenCount)],
     [l('Doors and windows', 'दरवाज़े और खिड़कियाँ'), `${qty(project.doorCount)} / ${qty(project.windowCount)}`],
   ];
-  const items = estimate.stages.flatMap(({ items }) => items);
-  const materialTotal = Math.round(items.reduce((sum, item) => sum + item.materialCost, 0) * 100);
-  const labourTotal = Math.round(items.reduce((sum, item) => sum + item.labourCost, 0) * 100);
-  const directTotal = (materialTotal + labourTotal) / 100;
-  const allowances = estimate.projectTotal - directTotal;
+  const { material, labour: labourCost, direct, allowances } = getEstimateCostBreakdown(estimate);
   const costRows: [string, number][] = [
-    [l('Material cost', 'सामग्री का खर्च'), materialTotal / 100],
-    [l('Labour cost', 'मज़दूरी का खर्च'), labourTotal / 100],
-    [l('Subtotal before allowances', 'अतिरिक्त खर्चों से पहले की लागत'), directTotal],
+    [l('Material cost', 'सामग्री का खर्च'), material],
+    [l('Labour cost', 'मज़दूरी का खर्च'), labourCost],
+    [l('Subtotal before allowances', 'अतिरिक्त खर्चों से पहले की लागत'), direct],
     [l('GST, contractor profit and contingency', 'जीएसटी, ठेकेदार का मुनाफ़ा और आकस्मिक खर्च'), allowances],
   ];
 

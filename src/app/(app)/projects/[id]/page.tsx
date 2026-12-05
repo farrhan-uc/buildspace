@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { LocalizedText } from '@/components/localized-text';
 import { isProjectId, projectPath } from '@/lib/project-path';
 import { readSavedProject } from '@/lib/saved-project';
@@ -19,10 +21,15 @@ export default async function SavedProjectPage({ params }: { params: { id: strin
   const { data, error } = await supabase.from('projects').select('*').eq('id', id).eq('user_id', user.id).maybeSingle();
   if (error) {
     return (
-      <div className="mx-auto max-w-7xl px-6 py-10">
-        <h1 className="text-4xl font-semibold text-paper"><LocalizedText en="Estimate unavailable" hi="अनुमान उपलब्ध नहीं है" /></h1>
-        <p className="mt-4 text-slate-300" role="alert"><LocalizedText en="The saved estimate could not be loaded." hi="सहेजा गया अनुमान लोड नहीं हो सका।" /></p>
-        <a href={projectPath(id)} className="mt-3 inline-flex min-h-11 items-center text-brass underline"><LocalizedText en="Try again" hi="फिर कोशिश करें" /></a>
+      <div className="buildspace-home saved-estimate-page">
+        <Link href="/dashboard#saved-projects" className="estimate-back">
+          <ArrowLeft size={16} aria-hidden="true" /><LocalizedText en="Back to saved projects" hi="सहेजे गए प्रोजेक्ट पर लौटें" />
+        </Link>
+        <section className="estimate-error" aria-labelledby="estimate-load-heading">
+          <h1 id="estimate-load-heading" className="text-4xl"><LocalizedText en="Estimate unavailable" hi="अनुमान उपलब्ध नहीं है" /></h1>
+          <p role="alert"><LocalizedText en="The saved estimate could not be loaded." hi="सहेजा गया अनुमान लोड नहीं हो सका।" /></p>
+          <a href={projectPath(id)} className="estimate-button"><RefreshCw size={16} aria-hidden="true" /><LocalizedText en="Try again" hi="फिर कोशिश करें" /></a>
+        </section>
       </div>
     );
   }

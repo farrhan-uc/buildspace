@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useLanguage } from '@/components/language-provider';
+import { downloadCsv } from '@/lib/download-csv';
 import { useProjectStore } from '@/lib/project-store';
 import { estimateStageName, hindiModifiers, hindiVolatility } from '@/lib/estimate-language';
 import type { ProjectSettings } from '@/engine';
@@ -12,26 +13,6 @@ const formatCurrency = (value: number) =>
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(value);
-
-const downloadCsv = (filename: string, rows: Record<string, string | number>[], unicode: boolean) => {
-  if (rows.length === 0) return;
-  const headers = Object.keys(rows[0]);
-  const csv = [
-    headers.join(','),
-    ...rows.map((row) =>
-      headers
-        .map((key) => `"${String(row[key]).replace(/\"/g, '""')}"`)
-        .join(','),
-    ),
-  ].join('\n');
-  const blob = new Blob(unicode ? ['\uFEFF', csv] : [csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
-};
 
 export default function ReportsPage() {
   const { l, t, locale } = useLanguage();
