@@ -74,9 +74,14 @@ export async function GET(request: Request, context: Context) {
   const file = readTrackerFile(key);
   if (!file || state === 'empty' || (file.expenseId && !owner.receipts.has(file.expenseId))) return result({ error: 'missing' }, 404);
   const inline = !file.expenseId && query.get('preview') === '1';
-  const { data, error } = await owner.admin.storage.from(trackerBucket).createSignedUrl(`${owner.prefix}/${file.key}`, 90, { download: inline ? false : file.name });
+  const { data, error } = await owner.admin.storage.from(trackerBucket).download(`${owner.prefix}/${file.key}`);
   if (error || !data) return result({ error: 'missing' }, 404);
-  return new Response(null, { status: 302, headers: { ...headers, Location: data.signedUrl, 'Referrer-Policy': 'no-referrer' } });
+  return new Response(data, { headers: {
+    ...headers,
+    'Content-Type': inline ? 'image/webp' : 'application/octet-stream',
+    'Content-Disposition': inline ? 'inline' : `attachment; filename="${file.name}"`,
+    'X-Content-Type-Options': 'nosniff',
+  } });
 }
 
 export async function POST(request: Request, context: Context) {
