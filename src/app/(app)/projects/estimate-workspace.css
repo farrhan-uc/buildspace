@@ -10,6 +10,36 @@
   padding-block: clamp(1rem, 3.2vw, 2.8rem) clamp(3rem, 6vw, 5rem);
 }
 .saved-estimate-page > * { min-width: 0; grid-column: 2; }
+.new-project-estimator {
+  position: fixed;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--home-line);
+  border-radius: 18px;
+  background: var(--home-surface);
+  color: var(--home-ink);
+}
+.new-project-estimator::backdrop { background: color-mix(in srgb, var(--home-dark), transparent 40%); }
+.new-estimator-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .7rem; }
+.new-estimator-heading .home-calc-title { margin-bottom: .4rem; }
+.new-estimator-heading h2 { font-size: clamp(1.7rem, 5vw, 2.45rem); line-height: 1.12; }
+.new-estimator-heading h2 em { color: var(--home-accent); }
+.new-estimator-close { justify-content: center; min-width: 44px; }
+.new-project-estimator > p { margin-block: .55rem 1.1rem; color: var(--home-muted); font-size: .9rem; }
+.new-project-estimator .new-estimator-total {
+  min-height: 0;
+  margin-block: 1rem;
+  padding: .85rem 1rem;
+  border-radius: 10px;
+  background: var(--home-dark);
+  color: var(--home-surface);
+}
+.new-project-estimator .new-estimator-total :is(p, span) { color: inherit; }
+.new-project-estimator .home-button { width: 100%; }
+.new-project-estimator .home-button:disabled { opacity: .66; cursor: default; }
+.new-project-estimator[lang="hi"] .home-calc-field input { padding-inline-end: 4.7rem; }
 .estimate-back {
   display: inline-flex;
   min-height: 44px;

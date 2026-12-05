@@ -3,6 +3,13 @@ import type { StageResult } from '../engine';
 
 export const progressStatuses = ['planned', 'in_progress', 'blocked', 'completed'] as const;
 export const expenseCategories = ['materials', 'labour', 'equipment', 'other'] as const;
+const expenseLabels = {
+  materials: ['Material', 'सामग्री'],
+  labour: ['Labour', 'मज़दूरी'],
+  equipment: ['Equipment', 'उपकरण'],
+  other: ['Other', 'अन्य'],
+} as const;
+export const expenseCategoryLabel = (category: Expense['category'], locale: 'en' | 'hi') => expenseLabels[category][locale === 'hi' ? 1 : 0];
 export const maxStageExpenses = 40;
 export const maxStageAmount = 1_000_000_000;
 

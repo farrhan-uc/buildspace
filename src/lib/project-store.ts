@@ -1,4 +1,4 @@
-import { create, createStore, type StateCreator } from 'zustand';
+import { createStore, type StateCreator } from 'zustand';
 import { buildEstimate, defaultModifiers, defaultProject, type ProjectInput, type ProjectSettings } from '@/engine';
 import { defaultTargetRatePerSqFt, newProjectRateOverrides } from '@/engine/rates';
 import type { ProjectDraft } from './saved-project';
@@ -15,7 +15,6 @@ type ProjectStore = {
   setOverride: (materialKey: string, value: number) => void;
   setProject: (patch: Partial<ProjectInput>) => void;
   setDraft: (draft: ProjectDraft) => void;
-  resetDefault: () => void;
 };
 
 const refreshEstimate = (project: ProjectInput, overrides: RateOverrideMap, modifiers: ProjectSettings) =>
@@ -57,8 +56,6 @@ const projectState = (initial: ProjectDraft = sampleDraft()): StateCreator<Proje
   },
 
   setDraft: (draft) => set(draftState(draft)),
-  resetDefault: () => set(draftState(sampleDraft())),
 });
 
-export const useProjectStore = create<ProjectStore>(projectState());
-export const createProjectStore = (draft: ProjectDraft) => createStore<ProjectStore>(projectState(draft));
+export const createProjectStore = (draft?: ProjectDraft) => createStore<ProjectStore>(projectState(draft));

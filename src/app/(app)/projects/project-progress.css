@@ -60,7 +60,7 @@
 .tracker-file-form button { width: auto; }
 .project-tracker :is(.tracker-fields, .tracker-file-form, .tracker-actual-form) label { display: grid; min-width: 0; align-content: start; gap: .28rem; font-size: .85rem; }
 .project-tracker :is(input, select) { border: 1px solid var(--home-line); padding: .55rem .65rem; }
-.tracker-fields input, .tracker-file-form input { width: 100%; min-width: 0; }
+.tracker-fields :is(input, select), .tracker-file-form input { width: 100%; min-width: 0; }
 .tracker-wide { grid-column: 1 / -1; }
 .tracker-photo-group { margin-top: .85rem; }
 .tracker-photo-group h4 { color: var(--home-muted); font-size: .85rem; }
@@ -69,6 +69,7 @@
 .tracker-photos img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
 .tracker-file-actions { display: flex; flex-wrap: wrap; column-gap: .65rem; padding-inline: .45rem; }
 .tracker-expenses { margin-top: 1rem; border-top: 1px solid var(--home-line); padding-top: .75rem; }
+.tracker-add-expense { margin-top: .4rem; }
 .tracker-expense { margin-top: .55rem; border: 1px solid var(--home-line); border-radius: 8px; padding: .55rem .65rem; background: var(--home-surface); }
 .tracker-expense-summary, .tracker-receipt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .65rem; overflow-wrap: anywhere; }
 .tracker-receipt { margin-top: .4rem; border-top: 1px solid var(--home-line); }

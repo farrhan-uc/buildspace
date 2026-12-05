@@ -6,7 +6,7 @@ import { useLanguage } from '@/components/language-provider';
 import type { StageResult } from '@/engine';
 import { downloadCsv } from '@/lib/download-csv';
 import { estimateStageName } from '@/lib/estimate-language';
-import { getStageProgressRows, maxStageAmount, progressStatusLabel, stageAmount, type StageProgress } from '@/lib/project-progress';
+import { expenseCategoryLabel, getStageProgressRows, maxStageAmount, progressStatusLabel, stageAmount, type StageProgress } from '@/lib/project-progress';
 
 import { StageAttachments } from './stage-attachments';
 
@@ -33,7 +33,6 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
   const plannedRows = rows.map(({ row, planned }) => ({ ...row, plannedCost: row.plannedCost ?? planned }));
   const logged = rows.filter(({ actual }) => actual !== null);
   const total = (key: 'planned' | 'actual' | 'variance', data = rows) => data.reduce((sum, entry) => sum + Math.round((entry[key] ?? 0) * 100), 0) / 100;
-  const categories = { materials: l('Materials', 'सामग्री'), labour: l('Labour', 'मज़दूरी'), equipment: l('Equipment', 'उपकरण'), other: l('Other', 'अन्य') };
 
   function update(key: string, patch: Partial<StageProgress>) {
     onChange(plannedRows.map((row) => row.key === key ? { ...row, ...patch } : row));
@@ -56,7 +55,7 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
         [l('Actual INR', 'वास्तविक रुपये')]: expense ? '' : actual ?? '',
         [l('Variance INR', 'अंतर रुपये')]: expense ? '' : variance ?? '',
         [l('Expense date', 'खर्च की तारीख')]: expense?.date ?? '',
-        [l('Category', 'श्रेणी')]: expense ? categories[expense.category] : '',
+        [l('Category', 'श्रेणी')]: expense ? expenseCategoryLabel(expense.category, locale) : '',
         [l('Expense INR', 'खर्च रुपये')]: expense?.amount ?? '',
         [l('Scope', 'काम का दायरा')]: expense ? '' : spreadsheetText(row.scope),
         [l('Notes', 'नोट्स')]: spreadsheetText(expense ? expense.note : row.notes),

@@ -5,19 +5,20 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { shallow } from 'zustand/shallow';
-import { ArrowLeft, Building2, CalendarDays, ChevronDown, CircleDollarSign, ClipboardList, Download, Layers3, MapPin, Package, Pencil, RotateCcw, Save, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowLeft, Building2, Calculator, CalendarDays, ChevronDown, CircleDollarSign, ClipboardList, Download, Layers3, MapPin, Package, Pencil, RotateCcw, Save, SlidersHorizontal, X } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { hindiVolatility } from '@/lib/estimate-language';
 import { defaultRates, defaultTargetRatePerSqFt } from '@/engine/rates';
 import type { Locale } from '@/lib/i18n';
 import { projectPath } from '@/lib/project-path';
-import { createProjectStore, useProjectStore } from '@/lib/project-store';
+import { createProjectStore } from '@/lib/project-store';
 import type { SavedProject } from '@/lib/saved-project';
 import type { StageProgress } from '@/lib/project-progress';
 import { getAuthPageHref } from '@/lib/tool-return';
 import { saveProjectEstimate } from './actions';
 import { SavedEstimateBudget, SavedEstimateMaterials, SavedEstimateNextSteps, SavedEstimateStages } from './saved-estimate-sections';
 import { ProjectProgressPanel } from './project-progress-panel';
+import { NewProjectEstimator } from './new-project-estimator';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('en-IN', {
@@ -50,11 +51,15 @@ const materialOverrides = [
   { key: 'paint_interior', label: ['Interior paint', 'अंदर का पेंट'] },
 ] as const;
 
-export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedProject; startEditing?: boolean }) {
+export function ProjectEditor({ saved, startEditing = false, initialEstimate }: { saved?: SavedProject; startEditing?: boolean; initialEstimate?: { area: string; rate: string } }) {
   const { locale, l, t } = useLanguage();
   const router = useRouter();
-  const [scopedStore] = useState(() => saved ? createProjectStore(saved.draft) : undefined);
-  const { project, modifiers, overrides, estimate, setField, setModifier, setOverride, setDraft, resetDefault } = useStore(scopedStore ?? useProjectStore);
+  const [scopedStore] = useState(() => createProjectStore(saved?.draft));
+  const { project, modifiers, overrides, estimate, setField, setModifier, setOverride, setDraft, setProject } = useStore(scopedStore);
+  const [ready, setReady] = useState(Boolean(saved));
+  const [showEstimator, setShowEstimator] = useState(!saved);
+  const nameField = useRef<HTMLInputElement>(null);
+  const estimateTrigger = useRef<HTMLButtonElement>(null);
   const [snapshot, setSnapshot] = useState(saved);
   const [editing, setEditing] = useState(!saved || startEditing);
   const [progress, setProgress] = useState<StageProgress[]>(saved?.draft.progress ?? []);
@@ -140,12 +145,37 @@ export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedPr
     if (snapshot) {
       setDraft(snapshot.draft);
       setProgress(snapshot.draft.progress ?? []);
-    } else resetDefault();
+    }
     setSaveStatus(undefined);
   }
 
+  const estimator = showEstimator && <NewProjectEstimator
+    initialArea={ready ? String(project.builtUpAreaSqFt) : initialEstimate?.area ?? ''}
+    initialRate={ready ? String(project.targetRatePerSqFt ?? '') : initialEstimate?.rate ?? ''}
+    onContinue={(area, rate) => {
+      setProject({ builtUpAreaSqFt: area, targetRatePerSqFt: rate, ...(!ready && { projectName: '', city: '', region: '' }) });
+      setShowEstimator(false);
+      setReady(true);
+      setSaveStatus(undefined);
+      requestAnimationFrame(() => {
+        if (ready) estimateTrigger.current?.focus();
+        else if (window.location.hash === '#estimate-rates') document.getElementById('estimate-rates')?.scrollIntoView();
+        else nameField.current?.focus();
+      });
+    }}
+    onCancel={() => {
+      if (!ready) router.replace('/dashboard#saved-projects');
+      else {
+        setShowEstimator(false);
+        requestAnimationFrame(() => estimateTrigger.current?.focus());
+      }
+    }}
+  />;
+
   return (
     <div className={`buildspace-home saved-estimate-page${saved ? '' : ' new-estimate-page'}`}>
+      {estimator}
+      {ready && <>
       {saved && (
         <Link href="/dashboard#saved-projects" className="estimate-back">
           <ArrowLeft size={16} aria-hidden="true" />{l('Back to saved projects', 'सहेजे गए प्रोजेक्ट पर लौटें')}
@@ -206,11 +236,12 @@ export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedPr
           ) : (
             <button
               type="button"
-              onClick={restoreInputs}
+              ref={estimateTrigger}
+              onClick={() => setShowEstimator(true)}
               disabled={!canSave}
               className="estimate-button"
             >
-              <RotateCcw size={16} aria-hidden="true" />{l('Reset to sample', 'फिर से उदाहरण भरें')}
+              <Calculator size={16} aria-hidden="true" />{l('Edit area & rate', 'क्षेत्रफल और दर बदलें')}
             </button>
           )}
         </div>
@@ -285,6 +316,7 @@ export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedPr
               <label className="block text-sm text-slate-200 md:col-span-2">
                 {l("Project name", "प्रोजेक्ट का नाम")}
                 <input
+                  ref={nameField}
                   value={project.projectName}
                   maxLength={120}
                   onChange={(event) => setField('projectName', event.target.value)}
@@ -304,7 +336,7 @@ export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedPr
               <label className="block text-sm text-slate-200">
                 {l("Region", "क्षेत्र")}
                 <input
-                  value={project.region ?? 'Kota'}
+                  value={project.region ?? ''}
                   onChange={(event) => setField('region', event.target.value)}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
                 />
@@ -351,7 +383,7 @@ export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedPr
                 />
               </label>
 
-              <label className="block text-sm text-slate-200">
+              {saved && <><label className="block text-sm text-slate-200">
                 {l("Built-up area (sq ft)", "निर्मित क्षेत्रफल (वर्ग फुट)")}
                 <input
                   type="number"
@@ -382,7 +414,7 @@ export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedPr
                     `डिफ़ॉल्ट लक्ष्य ${formatCurrency(defaultTargetRatePerSqFt)} प्रति वर्ग फुट है। अतिरिक्त खर्चों सहित मदवार दरों से अनुमान ${formatCurrency(estimate.itemRatePerSqFt)} प्रति वर्ग फुट है। मदवार अनुमान अपनाने के लिए लक्ष्य खाली छोड़ें।`,
                   )}
                 </span>
-              </label>
+              </label></>}
 
               <label className="block text-sm text-slate-200">
                 {l("Floors", "मंज़िलें")}
@@ -519,6 +551,7 @@ export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedPr
         <SavedEstimateStages stages={estimate.stages} />
         <SavedEstimateMaterials bom={estimate.bom} />
       </div>}
+      </>}
     </div>
   );
 }

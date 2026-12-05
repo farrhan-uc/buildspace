@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, Trash2, Upload } from 'lucide-react';
+import { Download, Plus, Trash2, Upload } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { trackerFileLimit, trackerImageTypes, trackerReceiptTypes, type TrackerFile } from '@/lib/tracker-files';
-import { maxStageAmount, maxStageExpenses, stageAmount, type Expense, type StageProgress } from '@/lib/project-progress';
+import { expenseCategories, expenseCategoryLabel, maxStageAmount, maxStageExpenses, stageAmount, type Expense, type StageProgress } from '@/lib/project-progress';
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
@@ -12,7 +12,7 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 type Props = { projectId: string; row: StageProgress; savedExpenses: Expense[]; editing: boolean; saving: boolean; onExpenses: (expenses: Expense[]) => void };
 
 export function StageAttachments({ projectId, row, savedExpenses, editing, saving, onExpenses }: Props) {
-  const { l } = useLanguage();
+  const { l, locale } = useLanguage();
   const [files, setFiles] = useState<TrackerFile[]>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -126,18 +126,32 @@ export function StageAttachments({ projectId, row, savedExpenses, editing, savin
           {editing ? <fieldset className="tracker-fields" disabled={saving} aria-label={l('Expense entry', 'खर्च की प्रविष्टि')}>
             <label>{l('Date', 'तारीख')}<input type="date" value={expense.date} onChange={(event) => editExpense({ date: event.target.value })} /></label>
             <label>{l('Amount (₹)', 'राशि (₹)')}<input type="number" min="0" max={maxStageAmount} step="0.01" value={expense.amount ?? ''} onChange={(event) => editExpense({ amount: stageAmount(event.target.valueAsNumber) })} /></label>
-            <label className="tracker-wide">{l('Description', 'विवरण')}<input value={expense.note} maxLength={200} onChange={(event) => editExpense({ note: event.target.value })} /></label>
+            <label>{l('Expense type', 'खर्च का प्रकार')}<select id={`expense-type-${expense.id}`} value={expense.category} onChange={(event) => {
+              const category = expenseCategories.find((value) => value === event.target.value);
+              if (category) editExpense({ category });
+            }}>
+              {expenseCategories.filter((category) => category !== 'equipment' || expense.category === 'equipment').map((category) => (
+                <option key={category} value={category}>{expenseCategoryLabel(category, locale)}</option>
+              ))}
+            </select></label>
+            <label>{l('Remark (optional)', 'टिप्पणी (वैकल्पिक)')}<input value={expense.note} maxLength={200} onChange={(event) => editExpense({ note: event.target.value })} /></label>
             {saved ? <label className="tracker-wide">{l('Upload bill or receipt', 'बिल या रसीद अपलोड करें')}<input type="file" accept={trackerReceiptTypes.join(',')} disabled={busy || !files} onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) void upload(file, expense.date || today(), expense.id);
               event.target.value = '';
             }} /></label> : <p className="tracker-wide tracker-context">{l('Save changes before attaching a receipt.', 'रसीद जोड़ने से पहले बदलाव सहेजें।')}</p>}
             {(!saved || (files && !receipts.length)) && <button type="button" className="estimate-inline-action tracker-wide" onClick={() => onExpenses(row.expenses.filter(({ id }) => id !== expense.id))}>{l('Remove expense', 'खर्च हटाएँ')}</button>}
-          </fieldset> : <p className="tracker-expense-summary"><span>{[expense.date, expense.note].filter(Boolean).join(' · ') || l('Expense', 'खर्च')}</span><strong>{expense.amount === null ? '—' : money.format(expense.amount)}</strong></p>}
+          </fieldset> : <p className="tracker-expense-summary"><span>{[expense.date, expenseCategoryLabel(expense.category, locale), expense.note].filter(Boolean).join(' · ')}</span><strong>{expense.amount === null ? '—' : money.format(expense.amount)}</strong></p>}
           {receipts.map((file) => <div className="tracker-receipt" key={file.key}><span>{file.name}</span>{fileActions(file)}</div>)}
         </div>;
       })}
-      {editing && <button type="button" className="estimate-inline-action" disabled={saving || row.expenses.length >= maxStageExpenses} onClick={() => onExpenses([...row.expenses, { id: crypto.randomUUID(), date: today(), category: 'other', amount: null, note: '' }])}>{l('Add expense', 'खर्च जोड़ें')}</button>}
+      {editing && <button type="button" className="estimate-inline-action tracker-add-expense" disabled={saving || row.expenses.length >= maxStageExpenses} onClick={() => {
+        const id = crypto.randomUUID();
+        onExpenses([...row.expenses, { id, date: today(), category: 'other', amount: null, note: '' }]);
+        requestAnimationFrame(() => document.getElementById(`expense-type-${id}`)?.focus());
+      }}>
+        <Plus size={16} aria-hidden="true" />{row.expenses.length ? l('Add more expenses', 'और खर्च जोड़ें') : l('Add expense', 'खर्च जोड़ें')}
+      </button>}
     </div>
   </div>;
 }
