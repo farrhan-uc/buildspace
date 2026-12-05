@@ -3,7 +3,7 @@ import type { EstimateResult, ProjectInput, StageResult } from '@/engine';
 import { cpwdBenchmarkUrl, kotaSupplierUrl, rajasthanBuildingRatesUrl } from '@/engine/rates';
 import { estimateItemName, estimateItemUnit, estimateStageName } from './estimate-language';
 import { getEstimateCostBreakdown } from './estimate-summary';
-import { getStageProgressRows, progressStatusLabel, type StageProgress } from './project-progress';
+import { costCategories, expenseCategoryLabel, getStageProgressRows, progressStatusLabel, summarizeStageCategories, type StageProgress } from './project-progress';
 import type { Locale } from './i18n';
 
 const palette = {
@@ -60,6 +60,16 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
     labour_only: l('Labour only', 'सिर्फ़ मज़दूरी'), material_labour: l('Material and labour', 'सामग्री और मज़दूरी'),
     owner_material: l('Owner supplied materials', 'मालिक सामग्री देगा'),
   }[project.labourModel];
+  const trackerRows = getStageProgressRows(estimate.stages, progress);
+  const categoryTotals = summarizeStageCategories(trackerRows);
+  const expenseRows = trackerRows.flatMap(({ row, stage }) => row.expenses.map((expense) => [
+    row.title || estimateStageName(stage, locale),
+    expense.date || '—',
+    expenseCategoryLabel(expense.category, locale),
+    { text: expense.amount === null ? '—' : money(expense.amount), alignment: 'right' as const },
+    expense.note || '—',
+  ]));
+  const comparisonLayout = { ...ledgerLayout, paddingLeft: () => 4, paddingRight: () => 4 };
   const details: [string, string][] = [
     [l('City', 'शहर'), project.city || '-'],
     [l('Rate region', 'दर का क्षेत्र'), project.region || '-'],
@@ -238,20 +248,48 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
           },
         ],
       },
-      ...progress.length ? [
-        { text: l('Stage tracker · planned vs actual', 'चरण ट्रैकर · तय और वास्तविक लागत'), style: 'sectionTitle' },
-        { text: l('Direct stage costs before project allowances. A dash means no actual cost has been logged.', 'प्रोजेक्ट के अतिरिक्त खर्च से पहले की चरण लागत। डैश का मतलब है कि वास्तविक खर्च दर्ज नहीं है।'), style: 'small', margin: [0, 0, 0, 6] },
+      ...(progress.length ? [
+        { text: l('Estimate vs Actual', 'अनुमान और वास्तविक लागत'), style: 'title', pageBreak: 'before', margin: [0, 0, 0, 7] },
+        { text: l('Direct stage costs before project allowances. Category totals use expense entries. Manually entered stage totals stay in Actual.', 'प्रोजेक्ट के अतिरिक्त खर्च से पहले की चरण लागत। श्रेणी के कुल दर्ज खर्चों पर आधारित हैं। हाथ से भरी चरण लागत वास्तविक लागत में रहती है।'), style: 'small', margin: [0, 0, 0, 7] },
         {
           layout: ledgerLayout,
-          table: { headerRows: 1, widths: ['*', 70, 70, 70, 70], body: [
-            [l('Stage', 'चरण'), l('Status', 'स्थिति'), l('Planned', 'तय लागत'), l('Actual', 'वास्तविक'), l('Variance', 'अंतर')].map((label) => ({ text: label, bold: true })),
-            ...getStageProgressRows(estimate.stages, progress).map(({ row, stage, planned, actual, variance }) => [
-              row.title || estimateStageName(stage, locale), progressStatusLabel(row.status, locale), money(planned),
-              actual === null ? '—' : money(actual), variance === null ? '—' : money(variance),
+          table: { headerRows: 1, keepWithHeaderRows: 1, widths: ['*', 110, 114], body: [
+            [l('Expense type', 'खर्च का प्रकार'), l('Estimated', 'अनुमानित'), l('Recorded expenses', 'दर्ज खर्च')].map((text) => ({ text, bold: true, fillColor: palette.paper })),
+            ...categoryTotals.map(({ category, planned, actual }) => [
+              expenseCategoryLabel(category, locale), money(planned), money(actual),
             ]),
           ] },
         },
-      ] satisfies Content[] : [],
+        { text: l('Stage costs and recorded expenses', 'चरण लागत और दर्ज खर्च'), style: 'sectionTitle' },
+        {
+          layout: comparisonLayout,
+          fontSize: 8,
+          table: { headerRows: 1, keepWithHeaderRows: 1, dontBreakRows: true, widths: ['*', 49, 50, 50, 50, 49, 49, 49], body: [
+            [l('Stage', 'चरण'), l('Status', 'स्थिति'), l('Estimated', 'अनुमानित'), l('Actual', 'वास्तविक'), l('Difference', 'अंतर'),
+              ...costCategories.map((category) => expenseCategoryLabel(category, locale))].map((text, index) => ({
+              text, bold: true, fillColor: palette.paper, alignment: index >= 2 ? 'right' : 'left',
+            })),
+            ...trackerRows.map(({ row, stage, planned, actual, variance, expenseCategories }) => [
+              row.title || estimateStageName(stage, locale), progressStatusLabel(row.status, locale),
+              ...[planned, actual, variance, ...costCategories.map((category) => expenseCategories[category])].map((amount) => ({
+                text: amount === null ? '—' : money(amount), alignment: 'right' as const,
+              })),
+            ]),
+          ] },
+        },
+        ...(expenseRows.length ? [
+          { text: l('Expense entries', 'दर्ज खर्चों का विवरण'), style: 'sectionTitle' },
+          {
+            layout: ledgerLayout,
+            fontSize: 9,
+            table: { headerRows: 1, keepWithHeaderRows: 1, dontBreakRows: true, widths: [111, 58, 64, 70, '*'], body: [
+              [l('Stage', 'चरण'), l('Date', 'तारीख'), l('Expense type', 'खर्च का प्रकार'), l('Amount', 'राशि'), l('Remark', 'टिप्पणी')]
+                .map((text) => ({ text, bold: true, fillColor: palette.paper })),
+              ...expenseRows,
+            ] },
+          },
+        ] satisfies Content[] : []),
+      ] satisfies Content[] : []),
       {
         unbreakable: true,
         margin: [0, 12, 0, 0],

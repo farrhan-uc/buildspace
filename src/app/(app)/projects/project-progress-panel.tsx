@@ -6,7 +6,7 @@ import { useLanguage } from '@/components/language-provider';
 import type { StageResult } from '@/engine';
 import { downloadCsv } from '@/lib/download-csv';
 import { estimateStageName } from '@/lib/estimate-language';
-import { expenseCategoryLabel, getStageProgressRows, maxStageAmount, progressStatusLabel, stageAmount, type StageProgress } from '@/lib/project-progress';
+import { costCategories, expenseCategoryLabel, getStageProgressRows, maxStageAmount, progressStatusLabel, stageAmount, summarizeStageCategories, type StageProgress } from '@/lib/project-progress';
 
 import { StageAttachments } from './stage-attachments';
 
@@ -30,7 +30,8 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
   const [openStage, setOpenStage] = useState<string>();
   const [editStage, setEditStage] = useState<string>();
   const rows = getStageProgressRows(stages, progress);
-  const plannedRows = rows.map(({ row, planned }) => ({ ...row, plannedCost: row.plannedCost ?? planned }));
+  const plannedRows = rows.map(({ row, planned, plannedCategories }) => ({ ...row, plannedCost: planned, plannedCategories }));
+  const categoryTotals = summarizeStageCategories(rows);
   const logged = rows.filter(({ actual }) => actual !== null);
   const total = (key: 'planned' | 'actual' | 'variance', data = rows) => data.reduce((sum, entry) => sum + Math.round((entry[key] ?? 0) * 100), 0) / 100;
 
@@ -39,7 +40,7 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
   }
 
   function exportProgress() {
-    const lines = rows.flatMap(({ row, stage, planned, actual, variance }, index) => {
+    const lines = rows.flatMap(({ row, stage, planned, actual, variance, plannedCategories, expenseCategories }, index) => {
       const common = {
         [l('Stage number', 'चरण संख्या')]: index + 1,
         [l('Stage', 'चरण')]: spreadsheetText(row.title || estimateStageName(stage, locale)),
@@ -54,11 +55,18 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
         [l('Planned INR', 'योजना रुपये')]: expense ? '' : planned,
         [l('Actual INR', 'वास्तविक रुपये')]: expense ? '' : actual ?? '',
         [l('Variance INR', 'अंतर रुपये')]: expense ? '' : variance ?? '',
+        [l('Estimated material INR', 'अनुमानित सामग्री रुपये')]: expense ? '' : plannedCategories.materials,
+        [l('Estimated labour INR', 'अनुमानित मज़दूरी रुपये')]: expense ? '' : plannedCategories.labour,
+        [l('Estimated other INR', 'अनुमानित अन्य रुपये')]: expense ? '' : plannedCategories.other,
+        [l('Recorded material INR', 'दर्ज सामग्री रुपये')]: expense ? '' : expenseCategories.materials,
+        [l('Recorded labour INR', 'दर्ज मज़दूरी रुपये')]: expense ? '' : expenseCategories.labour,
+        [l('Recorded other INR', 'दर्ज अन्य रुपये')]: expense ? '' : expenseCategories.other,
         [l('Expense date', 'खर्च की तारीख')]: expense?.date ?? '',
-        [l('Category', 'श्रेणी')]: expense ? expenseCategoryLabel(expense.category, locale) : '',
-        [l('Expense INR', 'खर्च रुपये')]: expense?.amount ?? '',
+        [l('Expense type', 'खर्च का प्रकार')]: expense ? expenseCategoryLabel(expense.category, locale) : '',
+        [l('Expense amount INR', 'खर्च की राशि रुपये')]: expense?.amount ?? '',
+        [l('Expense remark', 'खर्च की टिप्पणी')]: expense ? spreadsheetText(expense.note) : '',
         [l('Scope', 'काम का दायरा')]: expense ? '' : spreadsheetText(row.scope),
-        [l('Notes', 'नोट्स')]: spreadsheetText(expense ? expense.note : row.notes),
+        [l('Notes', 'नोट्स')]: expense ? '' : spreadsheetText(row.notes),
       }));
     });
     downloadCsv(`buildspace-stage-tracker-${locale}.csv`, lines, locale === 'hi');
@@ -79,8 +87,23 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
         <div><dt>{l('Difference on recorded stages', 'दर्ज खर्च वाले चरणों का अंतर')}</dt><dd>{displayMoney(logged.length ? total('variance', logged) : null)}</dd></div>
       </dl>
       <p className="tracker-context">{l('Difference is actual minus estimated, before project allowances.', 'अंतर वास्तविक खर्च में से अनुमानित लागत घटाने पर निकलता है। प्रोजेक्ट के अतिरिक्त खर्च अलग हैं।')}</p>
+      <div className="tracker-category-comparison">
+        <h3 id="tracker-category-heading">{l('Estimate vs Actual by expense type', 'खर्च के प्रकार के अनुसार अनुमान और वास्तविक लागत')}</h3>
+        <table aria-labelledby="tracker-category-heading">
+          <thead><tr>
+            <th scope="col">{l('Expense type', 'खर्च का प्रकार')}</th>
+            <th scope="col">{l('Estimated', 'अनुमानित')}</th>
+            <th scope="col">{l('Recorded expenses', 'दर्ज खर्च')}</th>
+          </tr></thead>
+          <tbody>{categoryTotals.map(({ category, planned, actual }) => <tr key={category}>
+            <th scope="row">{expenseCategoryLabel(category, locale)}</th>
+            <td>{displayMoney(planned)}</td><td>{displayMoney(actual)}</td>
+          </tr>)}</tbody>
+        </table>
+        <p className="tracker-context">{l('Category totals use expense entries. Manually entered stage totals stay in Actual.', 'श्रेणी के कुल दर्ज खर्चों पर आधारित हैं। हाथ से भरी चरण लागत वास्तविक लागत में रहती है।')}</p>
+      </div>
       <div className="tracker-stages">
-        {rows.map(({ row, stage, planned, actual, variance }, index) => {
+        {rows.map(({ row, stage, planned, actual, variance, expenseCategories }, index) => {
           const name = row.title || estimateStageName(stage, locale);
           const open = openStage === row.key;
           const activeEdit = editing && editStage === row.key;
@@ -100,6 +123,9 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
                 <Pencil size={16} aria-hidden="true" />{l('Edit', 'संपादित करें')}
               </button>
             </div>
+            <dl className="tracker-stage-category-totals" aria-label={l(`Recorded expenses for ${name}`, `${name} के दर्ज खर्च`)}>
+              {costCategories.map((category) => <div key={category}><dt>{expenseCategoryLabel(category, locale)}</dt><dd>{displayMoney(expenseCategories[category])}</dd></div>)}
+            </dl>
             <div id={contentId} hidden={!open}>
               {open && <div className="tracker-stage-body">
                 {activeEdit && <fieldset className="tracker-actual-form" disabled={saving}>

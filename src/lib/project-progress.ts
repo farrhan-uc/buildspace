@@ -3,6 +3,10 @@ import type { StageResult } from '../engine';
 
 export const progressStatuses = ['planned', 'in_progress', 'blocked', 'completed'] as const;
 export const expenseCategories = ['materials', 'labour', 'equipment', 'other'] as const;
+export const costCategories = ['materials', 'labour', 'other'] as const;
+type CostCategory = typeof costCategories[number];
+type CategoryTotals = Record<CostCategory, number>;
+const paise = (amount: number) => Math.round(amount * 100);
 const expenseLabels = {
   materials: ['Material', 'सामग्री'],
   labour: ['Labour', 'मज़दूरी'],
@@ -29,6 +33,7 @@ export type StageProgress = {
   plannedFinish: string;
   actualFinish: string;
   plannedCost: number | null;
+  plannedCategories?: CategoryTotals;
   actualCost?: number | null;
   notes: string;
   expenses: Expense[];
@@ -54,6 +59,13 @@ export function readStageProgress(value: unknown): StageProgress[] {
     const row = record(entry);
     if (typeof row.key !== 'string' || !knownStages.has(row.key) || used.has(row.key)) return [];
     used.add(row.key);
+    const plannedCost = stageAmount(row.plannedCost);
+    const categories = record(row.plannedCategories);
+    const materials = stageAmount(categories.materials);
+    const labour = stageAmount(categories.labour);
+    const other = stageAmount(categories.other);
+    const hasCategoryBaseline = plannedCost !== null && materials !== null && labour !== null && other !== null
+      && paise(materials) + paise(labour) + paise(other) === paise(plannedCost);
     const expenseIds = new Set<string>();
     const expenses = Array.isArray(row.expenses) ? row.expenses.slice(0, maxStageExpenses).flatMap((entry): Expense[] => {
       const expense = record(entry);
@@ -64,11 +76,37 @@ export function readStageProgress(value: unknown): StageProgress[] {
     return [{
       key: row.key, title: text(row.title, 100), scope: text(row.scope, 400),
       status: progressStatuses.find((key) => key === row.status) ?? 'planned', owner: text(row.owner, 100),
-      plannedFinish: trackerDate(row.plannedFinish), actualFinish: trackerDate(row.actualFinish), plannedCost: stageAmount(row.plannedCost),
+      plannedFinish: trackerDate(row.plannedFinish), actualFinish: trackerDate(row.actualFinish), plannedCost,
+      ...(hasCategoryBaseline && { plannedCategories: { materials, labour, other } }),
       ...(row.actualCost !== undefined && { actualCost: stageAmount(row.actualCost) }),
       notes: text(row.notes, 1200), expenses,
     }];
   });
+}
+
+function estimatedCategories(stage: StageResult, planned: number): CategoryTotals {
+  const materialCost = stage.items.reduce((sum, item) => sum + item.materialCost, 0);
+  const labourCost = stage.items.reduce((sum, item) => sum + item.labourCost, 0);
+  const total = materialCost + labourCost;
+  if (!total) return { materials: 0, labour: 0, other: planned };
+  // Allocate the saved stage estimate using the line items' material/labour mix.
+  const materials = Math.round(paise(planned) * (materialCost / total));
+  return { materials: materials / 100, labour: (paise(planned) - materials) / 100, other: 0 };
+}
+
+function recordedExpenses(expenses: Expense[]) {
+  const amounts: CategoryTotals = { materials: 0, labour: 0, other: 0 };
+  let totalPaise: number | null = null;
+  for (const expense of expenses) {
+    if (expense.amount === null) continue;
+    const value = paise(expense.amount);
+    amounts[expense.category === 'equipment' ? 'other' : expense.category] += value;
+    totalPaise = (totalPaise ?? 0) + value;
+  }
+  return {
+    categories: { materials: amounts.materials / 100, labour: amounts.labour / 100, other: amounts.other / 100 },
+    total: totalPaise === null ? null : totalPaise / 100,
+  };
 }
 
 export function getStageProgressRows(stages: StageResult[], progress: StageProgress[] = []) {
@@ -81,9 +119,18 @@ export function getStageProgressRows(stages: StageResult[], progress: StageProgr
       key, title: '', scope: '', status: 'planned', owner: '', plannedFinish: '', actualFinish: '', plannedCost: null, notes: '', expenses: [],
     };
     const planned = row.plannedCost ?? Math.round(stage.subtotal * 100) / 100;
-    const amounts = row.expenses.flatMap(({ amount }) => amount === null ? [] : [Math.round(amount * 100)]);
-    const actual = row.actualCost ?? (amounts.length ? amounts.reduce((total, amount) => total + amount, 0) / 100 : null);
-    const variance = actual === null ? null : (Math.round(actual * 100) - Math.round(planned * 100)) / 100;
-    return [{ row, stage, planned, actual, variance }];
+    const expenses = recordedExpenses(row.expenses);
+    const actual = row.actualCost ?? expenses.total;
+    const variance = actual === null ? null : (paise(actual) - paise(planned)) / 100;
+    const plannedCategories = row.plannedCategories ?? estimatedCategories(stage, planned);
+    return [{ row, stage, planned, actual, variance, plannedCategories, expenseCategories: expenses.categories }];
   });
+}
+
+export function summarizeStageCategories(rows: ReturnType<typeof getStageProgressRows>) {
+  return costCategories.map((category) => ({
+    category,
+    planned: rows.reduce((sum, row) => sum + paise(row.plannedCategories[category]), 0) / 100,
+    actual: rows.reduce((sum, row) => sum + paise(row.expenseCategories[category]), 0) / 100,
+  }));
 }
