@@ -75,7 +75,7 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
     [l('Rate region', 'दर का क्षेत्र'), project.region || '-'],
     [l('Building type', 'भवन का प्रकार'), building],
     [l('Structure', 'ढाँचा'), project.structureType === 'rcc' ? l('RCC', 'आरसीसी') : l('Load bearing', 'भार उठाने वाली दीवारें')],
-    [l('Plot area', 'प्लॉट का क्षेत्रफल'), `${qty(project.plotAreaSqFt)} ${areaUnit}`],
+    [l('Plot area', 'प्लॉट का क्षेत्रफल'), project.plotAreaSqFt ? `${qty(project.plotAreaSqFt)} ${areaUnit}` : '—'],
     [l('Floors and floor height', 'मंज़िलें और ऊँचाई'), `${qty(project.floors)} / ${qty(project.floorHeight)} ${l('ft', 'फुट')}`],
     [l('Quality tier', 'फिनिशिंग का स्तर'), quality],
     [l('Labour model', 'काम का तरीका'), labour],

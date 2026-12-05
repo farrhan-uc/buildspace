@@ -165,7 +165,7 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
     initialArea={ready ? String(project.builtUpAreaSqFt) : initialEstimate?.area ?? ''}
     initialRate={ready ? String(project.targetRatePerSqFt ?? '') : initialEstimate?.rate ?? ''}
     onContinue={(area, rate) => {
-      setProject({ builtUpAreaSqFt: area, targetRatePerSqFt: rate, ...(!ready && { projectName: '', city: '', region: '' }) });
+      setProject({ builtUpAreaSqFt: area, targetRatePerSqFt: rate, ...(!ready && { projectName: '', city: '', region: '', plotAreaSqFt: 0 }) });
       setShowEstimator(false);
       setReady(true);
       setSaveStatus(undefined);
@@ -347,14 +347,14 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
                 />
               </label>
 
-              <label className="block text-sm text-slate-200">
+              {saved && <label className="block text-sm text-slate-200">
                 {l("Region", "क्षेत्र")}
                 <input
                   value={project.region ?? ''}
                   onChange={(event) => setField('region', event.target.value)}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
                 />
-              </label>
+              </label>}
 
               <label className="block text-sm text-slate-200">
                 {l("Building type", "भवन का प्रकार")}
@@ -386,16 +386,16 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
                 </select>
               </label>
 
-              <label className="block text-sm text-slate-200">
+              {saved && <label className="block text-sm text-slate-200">
                 {l("Plot area (sq ft)", "प्लॉट का क्षेत्रफल (वर्ग फुट)")}
                 <input
                   type="number"
                   min={0}
-                  value={project.plotAreaSqFt}
+                  value={project.plotAreaSqFt || ''}
                   onChange={(event) => setField('plotAreaSqFt', Number(event.target.value))}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
                 />
-              </label>
+              </label>}
 
               {saved && <><label className="block text-sm text-slate-200">
                 {l("Built-up area (sq ft)", "निर्मित क्षेत्रफल (वर्ग फुट)")}
