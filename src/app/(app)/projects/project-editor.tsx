@@ -68,9 +68,11 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
   const [pdfStatus, setPdfStatus] = useState<'preparing' | 'failed'>();
   const pdfOptions = useRef<HTMLDetailsElement>(null);
   const pdfTrigger = useRef<HTMLElement>(null);
-  const [saveStatus, setSaveStatus] = useState<'invalid' | 'expired' | 'error' | 'conflict' | 'saved'>();
+  const [saveStatus, setSaveStatus] = useState<'invalid' | 'invalid-expense' | 'expired' | 'error' | 'conflict' | 'saved'>();
+  const [expenseSaveStage, setExpenseSaveStage] = useState<string>();
   const saveMessages = {
     invalid: l("Add a project name and built-up area greater than zero.", "प्रोजेक्ट का नाम और शून्य से बड़ा निर्मित क्षेत्रफल भरें।"),
+    'invalid-expense': l('Enter an amount for each new or edited expense before saving.', 'सहेजने से पहले हर नए या बदले हुए खर्च की राशि भरें।'),
     expired: l("Your session expired. Please sign in again.", "आपका सत्र समाप्त हो गया है। फिर से साइन इन करें।"),
     error: l("Could not save this estimate. Please try again.", "अनुमान सहेजा नहीं जा सका। फिर कोशिश करें।"),
     conflict: l("This project changed since you opened it. Open the latest saved version before making further edits.", "खोलने के बाद यह प्रोजेक्ट बदल गया है। आगे बदलाव करने से पहले इसका नया सहेजा हुआ संस्करण खोलें।"),
@@ -95,11 +97,21 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
   const tracker = { anchor: '#project-tracker', label: l('Stage tracker', 'चरण ट्रैकर'), icon: ClipboardList };
   const sections = saved ? [tracker, budget, stages, materials, details, rates] : [details, budget, rates, stages, materials];
 
-  async function saveProject() {
+  async function saveProject(expenseStage?: string) {
     if (!canSave) return;
+    setExpenseSaveStage(expenseStage);
     const name = project.projectName.trim().slice(0, 120);
     if (!name || !Number.isFinite(project.builtUpAreaSqFt) || project.builtUpAreaSqFt <= 0) {
       setSaveStatus('invalid');
+      return;
+    }
+    const incompleteExpense = progress.some((row) => {
+      const savedExpenses = snapshot?.draft.progress?.find(({ key }) => key === row.key)?.expenses;
+      return row.expenses.some((expense) => expense.amount === null
+        && !savedExpenses?.some((savedExpense) => JSON.stringify(savedExpense) === JSON.stringify(expense)));
+    });
+    if (incompleteExpense) {
+      setSaveStatus('invalid-expense');
       return;
     }
     const id = projectId.current ??= crypto.randomUUID();
@@ -112,7 +124,7 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
       if (result.status === 'saved') {
         setDraft(result.draft);
         setProgress(result.draft.progress ?? []);
-        if (saved) setEditing(false);
+        if (saved && !expenseStage) setEditing(false);
         setSnapshot({ id: result.id, revision: result.revision, savedTotal: result.total, draft: result.draft });
         if (!saved) router.replace(projectPath(result.id));
       }
@@ -201,7 +213,7 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
             {editing ? <X size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
             {editing ? l('Cancel edits', 'बदलाव रद्द करें') : l('Edit project', 'प्रोजेक्ट संपादित करें')}
           </button>}
-          <button type="button" onClick={saveProject} disabled={!canSave} className="estimate-button estimate-button-primary">
+          <button type="button" onClick={() => void saveProject()} disabled={!canSave} className="estimate-button estimate-button-primary">
             <Save size={16} aria-hidden="true" />
             {saving ? t('saving') : snapshot ? l('Save changes', 'बदलाव सहेजें') : l('Save estimate', 'अनुमान सहेजें')}
           </button>
@@ -286,7 +298,9 @@ export function ProjectEditor({ saved, startEditing = false, initialEstimate }: 
         ))}
       </nav>
       {saved && <ProjectProgressPanel projectId={saved.id} stages={estimate.stages} progress={progress} savedProgress={snapshot?.draft.progress ?? []} editing={editing} saving={saving}
-        onEdit={() => setEditing(true)} onChange={(rows) => { setProgress(rows); setSaveStatus(undefined); }} />}
+        canSave={canSave && Boolean(hasChanges)} onSave={(stageKey) => void saveProject(stageKey)}
+        saveFeedback={expenseSaveStage && saveStatus ? { stageKey: expenseSaveStage, text: saveMessages[saveStatus], success: saveStatus === 'saved' } : undefined}
+        onEdit={() => setEditing(true)} onChange={(rows) => { setProgress(rows); if (saveStatus !== 'conflict') setSaveStatus(undefined); }} />}
       {saved && (
         <div className="estimate-review-layout">
           <div className="estimate-review-main">

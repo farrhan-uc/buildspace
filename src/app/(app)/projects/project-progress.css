@@ -78,12 +78,12 @@
 .tracker-stage-edit { justify-self: end; }
 .tracker-stage-body { border-radius: 9px; background: var(--home-bg); padding: .85rem 1rem; margin: .1rem 0 .75rem; }
 .tracker-stage-body h3, .tracker-stage-body h4 { font-family: inherit; font-weight: 650; }
-.tracker-actual-form { border-bottom: 1px solid var(--home-line); padding-bottom: .75rem; margin-bottom: 1rem; }
-.tracker-actual-form input { width: min(100%, 18rem); }
-.tracker-fields, .tracker-file-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; min-width: 0; }
+.tracker-fields, .tracker-file-form { display: grid; gap: .7rem; min-width: 0; }
+.tracker-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tracker-expense-receipt-input { grid-column: span 2; }
 .tracker-file-form { grid-template-columns: minmax(9rem, .65fr) minmax(0, 1fr) auto; margin-top: .8rem; align-items: end; }
 .tracker-file-form button { width: auto; }
-.project-tracker :is(.tracker-fields, .tracker-file-form, .tracker-actual-form) label { display: grid; min-width: 0; align-content: start; gap: .28rem; font-size: .85rem; }
+.project-tracker :is(.tracker-fields, .tracker-file-form) label { display: grid; min-width: 0; align-content: start; gap: .28rem; font-size: .85rem; }
 .project-tracker :is(input, select) { border: 1px solid var(--home-line); padding: .55rem .65rem; }
 .tracker-fields :is(input, select), .tracker-file-form input { width: 100%; min-width: 0; }
 .tracker-wide { grid-column: 1 / -1; }
@@ -98,11 +98,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: .55rem;
-  margin-top: 1rem;
-  border-top: 1px solid var(--home-line);
-  padding-top: .75rem;
 }
 .tracker-expenses > .tracker-context { margin-top: 0; }
+.tracker-expense-save { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; }
+.tracker-expense-save > button { width: auto; }
+.tracker-expense-save > .tracker-context { margin: 0; }
+.tracker-site-photos { border-top: 1px solid var(--home-line); margin-top: 1rem; padding-top: .75rem; }
 .tracker-add-expense {
   width: 100%;
   justify-content: flex-start;
@@ -122,6 +123,8 @@
   .tracker-stage-edit { grid-row: 1; grid-column: 2; }
   .tracker-file-form { grid-template-columns: minmax(0, 1fr); }
   .tracker-file-form button { justify-self: start; }
+  .tracker-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tracker-expense-receipt-input { grid-column: 1 / -1; }
 }
 @media (max-width: 420px) {
   .tracker-metrics dd { font-size: .98rem; }

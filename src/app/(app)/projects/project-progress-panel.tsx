@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowUp, ChevronDown, Download, Pencil } from 'lucide-react';
+import { ChevronDown, Download, Pencil } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import type { StageResult } from '@/engine';
 import { downloadCsv } from '@/lib/download-csv';
 import { estimateStageName } from '@/lib/estimate-language';
-import { costCategories, expenseCategoryLabel, getStageProgressRows, maxStageAmount, progressStatusLabel, stageAmount, summarizeStageCategories, type StageProgress } from '@/lib/project-progress';
+import { costCategories, expenseCategoryLabel, getStageProgressRows, progressStatusLabel, summarizeStageCategories, type StageProgress } from '@/lib/project-progress';
 
 import { StageAttachments } from './stage-attachments';
 
@@ -21,11 +21,14 @@ type Props = {
   progress: StageProgress[];
   editing: boolean;
   saving: boolean;
+  canSave: boolean;
+  onSave: (stageKey: string) => void;
+  saveFeedback?: { stageKey: string; text: string; success: boolean };
   onEdit: () => void;
   onChange: (rows: StageProgress[]) => void;
 };
 
-export function ProjectProgressPanel({ projectId, stages, progress, savedProgress, editing, saving, onEdit, onChange }: Props) {
+export function ProjectProgressPanel({ projectId, stages, progress, savedProgress, editing, saving, canSave, onSave, saveFeedback, onEdit, onChange }: Props) {
   const { l, locale } = useLanguage();
   const [openStage, setOpenStage] = useState<string>();
   const [editStage, setEditStage] = useState<string>();
@@ -107,6 +110,7 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
           const name = row.title || estimateStageName(stage, locale);
           const open = openStage === row.key;
           const activeEdit = editing && editStage === row.key;
+          const savedRow = savedProgress.find(({ key }) => key === row.key);
           const contentId = `tracker-detail-${row.key}`;
           return <article key={row.key} className="tracker-stage">
             <div className="tracker-stage-row">
@@ -128,13 +132,13 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
             </dl>
             <div id={contentId} hidden={!open}>
               {open && <div className="tracker-stage-body">
-                {activeEdit && <fieldset className="tracker-actual-form" disabled={saving}>
-                  <label>{l('Actual cost (₹)', 'वास्तविक लागत (₹)')}<input type="number" min="0" max={maxStageAmount} step="0.01" value={row.actualCost ?? ''} onChange={(event) => update(row.key, { actualCost: stageAmount(event.target.valueAsNumber) })} /></label>
-                  <p className="tracker-context">{l('Leave blank to use the total of the expenses below.', 'खाली छोड़ने पर नीचे दर्ज खर्चों का कुल इस्तेमाल होगा।')}</p>
-                  <a className="estimate-inline-action" href="#project-edit-actions">{l('Go to Save changes', 'बदलाव सहेजने पर जाएँ')}<ArrowUp size={15} aria-hidden="true" /></a>
-                </fieldset>}
-                <StageAttachments projectId={projectId} row={row} savedExpenses={savedProgress.find(({ key }) => key === row.key)?.expenses ?? []}
-                  editing={activeEdit} saving={saving} onExpenses={(expenses) => update(row.key, { expenses })} />
+                <StageAttachments projectId={projectId} row={row} savedExpenses={savedRow?.expenses ?? []}
+                  previousActual={savedRow?.actualCost} editing={activeEdit} saving={saving} canSave={canSave}
+                  saveFeedback={saveFeedback?.stageKey === row.key ? saveFeedback : undefined} onSave={() => onSave(row.key)}
+                  onExpenses={(expenses) => {
+                    const changed = JSON.stringify(expenses) !== JSON.stringify(savedRow?.expenses ?? []);
+                    update(row.key, { expenses, actualCost: changed ? null : savedRow?.actualCost });
+                  }} />
               </div>}
             </div>
           </article>;
