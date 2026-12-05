@@ -4,7 +4,7 @@ export type Locale = (typeof locales)[number];
 type Dictionary = Record<string, string>;
 export const translations: Record<Locale, Dictionary> = {
   en: {
-    language: 'Language', dashboard: 'Dashboard', settings: 'Settings', suppliers: 'Suppliers', reports: 'Reports', visualizer: 'AI Visualizer',
+    language: 'Language', dashboard: 'MY SITE', settings: 'Settings', suppliers: 'Suppliers', reports: 'Reports', visualizer: 'AI Visualizer',
     menu: 'Menu', newProject: 'New project', startProject: 'Start a project', estimator: 'Estimator',
     howItWorks: 'How it works', skipContent: 'Skip to content', checkingAccess: 'Checking access…',
     homeLink: 'BuildSpace home', stageGuideLink: 'BuildSpace — 13 Stages', mobileNav: 'Primary mobile', appNav: 'Workspace', mobileAppNav: 'Mobile workspace',
@@ -26,7 +26,7 @@ export const translations: Record<Locale, Dictionary> = {
     everyStage: 'Every stage from excavation to finishing — with local rates and nearby suppliers built in.',
   },
   hi: {
-    language: 'भाषा', dashboard: 'डैशबोर्ड', settings: 'सेटिंग्स', suppliers: 'सप्लायर', reports: 'रिपोर्ट्स', visualizer: 'AI विज़ुअलाइज़र',
+    language: 'भाषा', dashboard: 'मेरी साइट', settings: 'सेटिंग्स', suppliers: 'सप्लायर', reports: 'रिपोर्ट्स', visualizer: 'AI विज़ुअलाइज़र',
     menu: 'मेनू', newProject: 'नया प्रोजेक्ट', startProject: 'प्रोजेक्ट शुरू करें', estimator: 'लागत अनुमान',
     howItWorks: 'यह कैसे काम करता है', skipContent: 'मुख्य सामग्री पर जाएँ', checkingAccess: 'खाते की जाँच हो रही है…',
     homeLink: 'BuildSpace होम', stageGuideLink: 'BuildSpace — 13 चरण', mobileNav: 'मुख्य मोबाइल नेविगेशन', appNav: 'कार्यक्षेत्र', mobileAppNav: 'मोबाइल कार्यक्षेत्र',

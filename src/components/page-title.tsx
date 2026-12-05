@@ -4,10 +4,11 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { isSavedProjectPath } from '@/lib/project-path';
 import { useLanguage } from './language-provider';
+import { translations } from '@/lib/i18n';
 
 const titles: Readonly<Record<string, readonly [string, string]>> = {
   '/': ['BuildSpace — House cost estimator for Indian builders', 'BuildSpace — घर बनाने की लागत का अनुमान'],
-  '/dashboard': ['Dashboard | BuildSpace', 'डैशबोर्ड | BuildSpace'],
+  '/dashboard': [`${translations.en.dashboard} | BuildSpace`, `${translations.hi.dashboard} | BuildSpace`],
   '/stages': ['13 Stages | BuildSpace', 'निर्माण के 13 चरण | BuildSpace'],
   '/service-providers': ['Service Providers | BuildSpace', 'सेवा प्रदाता | BuildSpace'],
   '/suppliers': ['Materials | BuildSpace', 'निर्माण सामग्री | BuildSpace'],
