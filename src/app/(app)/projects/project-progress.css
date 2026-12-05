@@ -1,0 +1,71 @@
+.project-tracker { margin-bottom: var(--estimate-gap); }
+.tracker-header, .tracker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+}
+.tracker-header { justify-content: space-between; }
+.tracker-header .estimate-button { width: auto; }
+.tracker-header p, .tracker-context { margin-top: .38rem; color: var(--home-muted); font-size: .85rem; line-height: 1.5; }
+.tracker-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  margin-top: 1rem;
+  border: 1px solid var(--home-line);
+  border-radius: 11px;
+  background: var(--home-line);
+}
+.tracker-metrics > div { min-width: 0; padding: clamp(.65rem, 2vw, 1.15rem); background: var(--home-bg); }
+.tracker-metrics > div:first-child { background: var(--home-dark); color: var(--home-surface); }
+.tracker-metrics dt, .tracker-record dt { font-size: .79rem; font-weight: 550; }
+.tracker-metrics dd { margin-top: .25rem; font-size: clamp(1.04rem, 2.7vw, 1.66rem); font-weight: 680; overflow-wrap: anywhere; }
+.tracker-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin-block: .72rem; font-size: .85rem; }
+.project-tracker :is(input, select, textarea) { border: 1px solid var(--home-line); padding: .55rem .65rem; }
+.tracker-stage { border-top: 1px solid var(--home-line); }
+.tracker-stage[hidden] { display: none; }
+.tracker-stage summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  gap: .55rem .8rem;
+  min-height: 64px;
+  padding: .55rem .25rem;
+  list-style: none;
+  cursor: pointer;
+}
+.tracker-stage summary::-webkit-details-marker { display: none; }
+.tracker-stage summary:hover { background: var(--home-bg); }
+.tracker-stage[open] summary > svg { transform: rotate(180deg); }
+.tracker-stage-name, .tracker-stage-cost { display: grid; gap: .14rem; min-width: 0; overflow-wrap: anywhere; }
+.tracker-stage-name span, .tracker-stage-cost { color: var(--home-muted); font-size: .79rem; }
+.tracker-stage-name [data-status='blocked'] { color: var(--home-accent-hover); }
+.tracker-stage-name [data-status='completed'] { color: var(--home-dark); }
+.tracker-stage-cost { text-align: end; font-variant-numeric: tabular-nums; }
+.tracker-stage-cost strong { color: var(--home-ink); }
+.tracker-stage-body { border-radius: 9px; background: var(--home-bg); padding: .85rem 1rem; margin-bottom: .75rem; }
+.tracker-stage-body p:first-child { margin-top: 0; }
+.tracker-fields, .tracker-record { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; min-width: 0; margin-top: .8rem; }
+.tracker-fields label { display: grid; min-width: 0; align-content: start; gap: .28rem; font-size: .85rem; }
+.tracker-fields :is(input,select,textarea) { width: 100%; min-width: 0; }
+.tracker-fields textarea { border-radius: 8px; background: var(--estimate-field); font-weight: 400; }
+.tracker-fields button:disabled { opacity: .55; cursor: default; }
+.tracker-wide { grid-column: 1 / -1; }
+.tracker-record dd { color: var(--home-muted); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .87rem; }
+.tracker-expenses { margin-top: .9rem; border-top: 1px solid var(--home-line); padding-top: .65rem; }
+.tracker-expenses h3 { font-family: inherit; font-weight: 650; }
+.tracker-expense { border: 1px solid var(--home-line); border-radius: 8px; padding: .55rem .65rem; background: var(--home-surface); }
+.tracker-expense-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin-top: .45rem; overflow-wrap: anywhere; }
+.tracker-save-link { margin-top: .65rem; }
+
+@media (max-width: 680px) {
+  .tracker-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .tracker-fields, .tracker-record { grid-template-columns: minmax(0, 1fr); }
+  .tracker-stage summary { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .tracker-stage-cost { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; gap: .25rem .6rem; text-align: start; }
+  .tracker-stage summary > svg { grid-column: 3; grid-row: 1; }
+}

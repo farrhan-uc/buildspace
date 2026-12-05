@@ -3,6 +3,7 @@ import type { EstimateResult, ProjectInput, StageResult } from '@/engine';
 import { cpwdBenchmarkUrl, kotaSupplierUrl, rajasthanBuildingRatesUrl } from '@/engine/rates';
 import { estimateItemName, estimateItemUnit, estimateStageName } from './estimate-language';
 import { getEstimateCostBreakdown } from './estimate-summary';
+import { getStageProgressRows, progressStatusLabel, type StageProgress } from './project-progress';
 import type { Locale } from './i18n';
 
 const palette = {
@@ -32,7 +33,7 @@ const ledgerLayout: CustomTableLayout = {
   fillColor: (row) => row % 2 === 0 ? palette.alternate : palette.white,
 };
 
-export function createEstimateDocument(project: ProjectInput, estimate: EstimateResult, locale: Locale, date = new Date()): TDocumentDefinitions {
+export function createEstimateDocument(project: ProjectInput, estimate: EstimateResult, locale: Locale, date = new Date(), progress: StageProgress[] = []): TDocumentDefinitions {
   const l = (en: string, hi: string) => locale === 'hi' ? hi : en;
   const unit = (key: string) => estimateItemUnit(key, locale);
   const money = (value: number) => rupees.format(value);
@@ -237,6 +238,20 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
           },
         ],
       },
+      ...progress.length ? [
+        { text: l('Stage tracker · planned vs actual', 'चरण ट्रैकर · तय और वास्तविक लागत'), style: 'sectionTitle' },
+        { text: l('Direct stage costs before project allowances. A dash means no actual cost has been logged.', 'प्रोजेक्ट के अतिरिक्त खर्च से पहले की चरण लागत। डैश का मतलब है कि वास्तविक खर्च दर्ज नहीं है।'), style: 'small', margin: [0, 0, 0, 6] },
+        {
+          layout: ledgerLayout,
+          table: { headerRows: 1, widths: ['*', 70, 70, 70, 70], body: [
+            [l('Stage', 'चरण'), l('Status', 'स्थिति'), l('Planned', 'तय लागत'), l('Actual', 'वास्तविक'), l('Variance', 'अंतर')].map((label) => ({ text: label, bold: true })),
+            ...getStageProgressRows(estimate.stages, progress).map(({ row, stage, planned, actual, variance }) => [
+              row.title || estimateStageName(stage, locale), progressStatusLabel(row.status, locale), money(planned),
+              actual === null ? '—' : money(actual), variance === null ? '—' : money(variance),
+            ]),
+          ] },
+        },
+      ] satisfies Content[] : [],
       {
         unbreakable: true,
         margin: [0, 12, 0, 0],
@@ -255,12 +270,12 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
   };
 }
 
-export async function downloadEstimatePdf(project: ProjectInput, estimate: EstimateResult, locale: Locale) {
+export async function downloadEstimatePdf(project: ProjectInput, estimate: EstimateResult, locale: Locale, progress: StageProgress[] = []) {
   const pdfMake = (await import('pdfmake/build/pdfmake')).default;
   const fontUrl = (name: string) => new URL(`/fonts/estimate/${name}.ttf`, window.location.origin).href;
   pdfMake.addFonts({
     [pdfFont]: { normal: fontUrl('noto-sans-devanagari-regular'), bold: fontUrl('noto-sans-devanagari-bold') },
   });
   const name = project.projectName.normalize().trim().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').slice(0, 80).replace(/^-+|-+$/g, '');
-  await pdfMake.createPdf(createEstimateDocument(project, estimate, locale)).download(`${name || 'project'}-estimate-${locale}.pdf`);
+  await pdfMake.createPdf(createEstimateDocument(project, estimate, locale, new Date(), progress)).download(`${name || 'project'}-estimate-${locale}.pdf`);
 }

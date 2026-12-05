@@ -1,10 +1,12 @@
 import { defaultModifiers, defaultProject, type ProjectInput, type ProjectSettings } from '../engine';
 import { defaultRates, defaultTargetRatePerSqFt } from '../engine/rates';
+import { readStageProgress, type StageProgress } from './project-progress';
 
 export type ProjectDraft = {
   project: ProjectInput;
   modifiers: ProjectSettings;
   overrides: Record<string, number>;
+  progress?: StageProgress[];
 };
 
 export type SavedProject = {
@@ -101,6 +103,7 @@ export function readSavedProject(row: SavedProjectRow): SavedProject {
   const inputs = projectRecord(row.inputs);
   const settings = projectRecord(inputs.estimateSettings);
   const draft = readProjectDraft(inputs, settings.modifiers ?? row.modifiers ?? inputs.modifiers, settings.overrides ?? inputs.overrides, row);
+  if (Array.isArray(inputs.stageProgress)) draft.progress = readStageProgress(inputs.stageProgress);
   if (inputs.targetRatePerSqFt !== null && draft.project.targetRatePerSqFt === undefined) {
     draft.project.targetRatePerSqFt = defaultTargetRatePerSqFt;
   }
@@ -117,6 +120,7 @@ export function writeSavedInputs(draft: ProjectDraft, totalCost: number, previou
   return {
     ...inputs,
     ...draft.project,
+    ...(draft.progress !== undefined && { stageProgress: draft.progress }),
     targetRatePerSqFt: draft.project.targetRatePerSqFt ?? null,
     ...(Object.hasOwn(inputs, 'area') && { area: draft.project.builtUpAreaSqFt }),
     estimateSettings: {

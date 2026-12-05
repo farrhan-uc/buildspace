@@ -74,6 +74,7 @@ html[lang='hi'] .saved-estimate-page :is(h1, h2, .estimate-kicker) { letter-spac
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .55rem;
 }
+.estimate-actions-saved { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .estimate-button {
   display: flex;
   min-height: 46px;
@@ -317,6 +318,8 @@ html[lang='hi'] .saved-estimate-page :is(h1, h2, .estimate-kicker) { letter-spac
 }
 @media (max-width: 560px) {
   .estimate-actions { width: 100%; }
+  .estimate-actions-saved { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estimate-actions-saved > button:first-child { grid-column: 1 / -1; }
   .estimate-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .estimate-totals .estimate-total { grid-column: 1 / -1; }
 }

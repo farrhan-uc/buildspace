@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { shallow } from 'zustand/shallow';
-import { ArrowLeft, Building2, CalendarDays, ChevronDown, CircleDollarSign, Download, Layers3, MapPin, Package, RotateCcw, Save, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarDays, ChevronDown, CircleDollarSign, ClipboardList, Download, Layers3, MapPin, Package, Pencil, RotateCcw, Save, SlidersHorizontal, X } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { hindiVolatility } from '@/lib/estimate-language';
 import { defaultRates, defaultTargetRatePerSqFt } from '@/engine/rates';
@@ -13,9 +13,11 @@ import type { Locale } from '@/lib/i18n';
 import { projectPath } from '@/lib/project-path';
 import { createProjectStore, useProjectStore } from '@/lib/project-store';
 import type { SavedProject } from '@/lib/saved-project';
+import type { StageProgress } from '@/lib/project-progress';
 import { getAuthPageHref } from '@/lib/tool-return';
 import { saveProjectEstimate } from './actions';
 import { SavedEstimateBudget, SavedEstimateMaterials, SavedEstimateNextSteps, SavedEstimateStages } from './saved-estimate-sections';
+import { ProjectProgressPanel } from './project-progress-panel';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('en-IN', {
@@ -54,6 +56,8 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
   const [scopedStore] = useState(() => saved ? createProjectStore(saved.draft) : undefined);
   const { project, modifiers, overrides, estimate, setField, setModifier, setOverride, setDraft, resetDefault } = useStore(scopedStore ?? useProjectStore);
   const [snapshot, setSnapshot] = useState(saved);
+  const [editing, setEditing] = useState(!saved);
+  const [progress, setProgress] = useState<StageProgress[]>(saved?.draft.progress ?? []);
   const projectId = useRef(saved?.id);
   const [saving, setSaving] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<'preparing' | 'failed'>();
@@ -69,9 +73,9 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
   };
   const lastSavedTotal = snapshot?.savedTotal;
   const canDownload = !saving && pdfStatus !== 'preparing' && project.builtUpAreaSqFt > 0 && Number.isFinite(estimate.projectTotal);
-  const canSave = !saving && saveStatus !== 'conflict';
+  const canSave = editing && !saving && saveStatus !== 'conflict';
   const areaUnit = l('sq ft', 'वर्ग फुट');
-  const hasChanges = snapshot && (!shallow(project, snapshot.draft.project) || !shallow(modifiers, snapshot.draft.modifiers) || !shallow(overrides, snapshot.draft.overrides));
+  const hasChanges = snapshot && (!shallow(project, snapshot.draft.project) || !shallow(modifiers, snapshot.draft.modifiers) || !shallow(overrides, snapshot.draft.overrides) || !shallow(progress, snapshot.draft.progress ?? []));
   const savedAt = snapshot?.revision && Number.isFinite(Date.parse(snapshot.revision)) ? snapshot.revision : null;
   const updatedDate = savedAt && new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
     dateStyle: 'medium', timeZone: 'Asia/Kolkata',
@@ -83,17 +87,18 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
   const materials = { anchor: '#estimate-materials', label: l('Materials', 'सामग्री'), icon: Package };
   const details = { anchor: '#project-details', label: l('Project details', 'प्रोजेक्ट की जानकारी'), icon: Building2 };
   const rates = { anchor: '#estimate-rates', label: l('Rates & allowances', 'दरें और अतिरिक्त खर्च'), icon: SlidersHorizontal };
-  const sections = saved ? [budget, stages, materials, details, rates] : [details, budget, rates, stages, materials];
+  const tracker = { anchor: '#project-tracker', label: l('Stage tracker', 'चरण ट्रैकर'), icon: ClipboardList };
+  const sections = saved ? [tracker, budget, stages, materials, details, rates] : [details, budget, rates, stages, materials];
 
   async function saveProject() {
-    if (saving) return;
+    if (!canSave) return;
     const name = project.projectName.trim().slice(0, 120);
     if (!name || !Number.isFinite(project.builtUpAreaSqFt) || project.builtUpAreaSqFt <= 0) {
       setSaveStatus('invalid');
       return;
     }
     const id = projectId.current ??= crypto.randomUUID();
-    const draft = { project: { ...project, projectName: name }, modifiers, overrides };
+    const draft = { project: { ...project, projectName: name }, modifiers, overrides, ...(progress.length > 0 && { progress }) };
     setSaving(true);
     setSaveStatus(undefined);
     try {
@@ -101,6 +106,8 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
       setSaveStatus(result.status);
       if (result.status === 'saved') {
         setDraft(result.draft);
+        setProgress(result.draft.progress ?? []);
+        if (saved) setEditing(false);
         setSnapshot({ id: result.id, revision: result.revision, savedTotal: result.total, draft: result.draft });
         if (!saved) router.replace(projectPath(result.id));
       }
@@ -122,7 +129,7 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
     setPdfStatus('preparing');
     try {
       const { downloadEstimatePdf } = await import('@/lib/estimate-pdf');
-      await downloadEstimatePdf(project, estimate, language);
+      await downloadEstimatePdf(project, estimate, language, progress);
       setPdfStatus(undefined);
     } catch {
       setPdfStatus('failed');
@@ -130,8 +137,10 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
   }
 
   function restoreInputs() {
-    if (snapshot) setDraft(snapshot.draft);
-    else resetDefault();
+    if (snapshot) {
+      setDraft(snapshot.draft);
+      setProgress(snapshot.draft.progress ?? []);
+    } else resetDefault();
     setSaveStatus(undefined);
   }
 
@@ -154,7 +163,14 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
             {hasChanges && <li className="estimate-draft-status">{l('Unsaved changes', 'बदलाव सहेजे नहीं गए')}</li>}
           </ul>}
         </div>
-        <div className="estimate-actions">
+        <div id="project-edit-actions" tabIndex={-1} className={`estimate-actions${saved ? ' estimate-actions-saved' : ''}`}>
+          {saved && <button type="button" className="estimate-button" disabled={saving} onClick={() => {
+            if (editing) restoreInputs();
+            setEditing(!editing);
+          }}>
+            {editing ? <X size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
+            {editing ? l('Cancel edits', 'बदलाव रद्द करें') : l('Edit project', 'प्रोजेक्ट संपादित करें')}
+          </button>}
           <button type="button" onClick={saveProject} disabled={!canSave} className="estimate-button estimate-button-primary">
             <Save size={16} aria-hidden="true" />
             {saving ? t('saving') : snapshot ? l('Save changes', 'बदलाव सहेजें') : l('Save estimate', 'अनुमान सहेजें')}
@@ -238,6 +254,8 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
           <a key={anchor} href={anchor}><Icon size={16} aria-hidden="true" />{label}</a>
         ))}
       </nav>
+      {saved && <ProjectProgressPanel stages={estimate.stages} progress={progress} editing={editing} saving={saving}
+        onEdit={() => setEditing(true)} onChange={(rows) => { setProgress(rows); setSaveStatus(undefined); }} />}
       {saved && (
         <div className="estimate-review-layout">
           <div className="estimate-review-main">
@@ -251,7 +269,7 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
         </div>
       )}
 
-      <fieldset aria-labelledby="project-editor-heading" className="min-w-0" disabled={saving} onChangeCapture={() => { if (saveStatus === 'saved') setSaveStatus(undefined); }}>
+      <fieldset aria-labelledby="project-editor-heading" className="min-w-0" disabled={saving || !editing} onChangeCapture={() => { if (saveStatus === 'saved') setSaveStatus(undefined); }}>
         <div className={saved ? 'estimate-edit-section' : 'estimate-review-layout'}>
           <div id="project-details" tabIndex={-1} className="estimate-panel space-y-6 rounded-[28px] border border-white/10 bg-white/5 p-6 shadow-soft">
             <div className="estimate-panel-heading">

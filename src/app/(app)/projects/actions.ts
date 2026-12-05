@@ -5,6 +5,7 @@ import { buildEstimate } from '@/engine';
 import { isProjectId, projectPath } from '@/lib/project-path';
 import { projectNumber, projectRecord, readProjectDraft, writeSavedInputs, type ProjectDraft } from '@/lib/saved-project';
 import { createClient } from '@/lib/supabase/server';
+import { readStageProgress } from '@/lib/project-progress';
 
 type SaveRequest = {
   id: string;
@@ -37,6 +38,7 @@ export async function saveProjectEstimate(request: SaveRequest): Promise<SaveRes
   }
 
   const draft = readProjectDraft(supplied, request.draft.modifiers, request.draft.overrides);
+  if (request.draft.progress !== undefined) draft.progress = readStageProgress(request.draft.progress);
   draft.project.projectName = name;
   const estimate = buildEstimate(draft.project, draft.overrides, draft.modifiers);
   if (!Number.isSafeInteger(estimate.projectTotal) || estimate.projectTotal < 0) return { status: 'invalid' };

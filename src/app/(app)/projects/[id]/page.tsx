@@ -9,6 +9,7 @@ import { getAuthPageHref } from '@/lib/tool-return';
 import { ProjectEditor } from '../project-editor';
 import '../../../home.css';
 import '../estimate-workspace.css';
+import '../project-progress.css';
 
 export default async function SavedProjectPage({ params }: { params: { id: string } }) {
   const { id } = params;
