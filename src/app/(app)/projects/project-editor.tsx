@@ -43,7 +43,7 @@ const materialOverrides = [
   { key: 'steel_tmt', label: ['Steel TMT', 'टीएमटी स्टील'] },
   { key: 'sand_river', label: ['River sand', 'नदी की रेत'] },
   { key: 'aggregate_20mm', label: ['20 mm aggregate', '20 मिमी गिट्टी'] },
-  { key: 'brick_red', label: ['Brick / block', 'ईंट / ब्लॉक'] },
+  { key: 'brick_red', label: ['Brick', 'ईंट'] },
   { key: 'tile_ceramic', label: ['Ceramic tile', 'सिरेमिक टाइल'] },
   { key: 'paint_interior', label: ['Interior paint', 'अंदर का पेंट'] },
 ] as const;
@@ -463,6 +463,7 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
                 <input
                   type="number"
                   min={0}
+                  step="0.01"
                   value={overrides[key] ?? materialDefaults[key] ?? 0}
                   onChange={(event) => setOverride(key, Number(event.target.value))}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-paper outline-none transition focus:border-brass/60"
@@ -471,16 +472,7 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
             ))}
           </div>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <label className="block text-sm text-slate-200">
-              {l("GST %", "जीएसटी %")}
-              <input
-                type="number"
-                value={modifiers.gstPercent}
-                onChange={(event) => setModifier('gstPercent', Number(event.target.value))}
-                className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-paper outline-none transition focus:border-brass/60"
-              />
-            </label>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
             <label className="block text-sm text-slate-200">
               {l("Contractor profit %", "ठेकेदार का मुनाफ़ा %")}
               <input

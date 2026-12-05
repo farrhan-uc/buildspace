@@ -1,6 +1,6 @@
 import { create, createStore, type StateCreator } from 'zustand';
 import { buildEstimate, defaultModifiers, defaultProject, type ProjectInput, type ProjectSettings } from '@/engine';
-import { defaultTargetRatePerSqFt } from '@/engine/rates';
+import { defaultTargetRatePerSqFt, newProjectRateOverrides } from '@/engine/rates';
 import type { ProjectDraft } from './saved-project';
 
 export type RateOverrideMap = Record<string, number>;
@@ -28,8 +28,8 @@ function draftState({ project, modifiers, overrides }: ProjectDraft) {
 function sampleDraft() {
   return {
     project: { ...defaultProject, targetRatePerSqFt: defaultTargetRatePerSqFt },
-    modifiers: { ...defaultModifiers },
-    overrides: {},
+    modifiers: { ...defaultModifiers, gstPercent: 0 },
+    overrides: { ...newProjectRateOverrides },
   };
 }
 

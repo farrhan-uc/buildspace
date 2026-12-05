@@ -1,5 +1,15 @@
 export const defaultTargetRatePerSqFt = 1500;
 
+export const newProjectRateOverrides = {
+  cement_opc: 320,
+  steel_tmt: 63,
+  sand_river: 55,
+  aggregate_20mm: 25,
+  brick_red: 5.5,
+  tile_ceramic: 50,
+  paint_interior: 210,
+};
+
 export const rajasthanBuildingRatesUrl = 'https://rsesa.org/wp-content/uploads/2026/04/PWD-INTEGRATED-BUILDING-BSR-2026.pdf';
 export const kotaSupplierUrl = 'https://bharatmaterial.com/locations/kota';
 export const cpwdBenchmarkUrl = 'https://cpwd.gov.in/Publication/PLINTH_AREA_RATES_2025.pdf#page=13';

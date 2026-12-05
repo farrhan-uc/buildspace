@@ -78,7 +78,8 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
     [l('Material cost', 'सामग्री का खर्च'), material],
     [l('Labour cost', 'मज़दूरी का खर्च'), labourCost],
     [l('Subtotal before allowances', 'अतिरिक्त खर्चों से पहले की लागत'), direct],
-    [l('GST, contractor profit and contingency', 'जीएसटी, ठेकेदार का मुनाफ़ा और आकस्मिक खर्च'), allowances],
+    [estimate.modifiers.gstPercent ? l('GST, contractor profit and contingency', 'जीएसटी, ठेकेदार का मुनाफ़ा और आकस्मिक खर्च')
+      : l('Contractor profit and contingency', 'ठेकेदार का मुनाफ़ा और आकस्मिक खर्च'), allowances],
   ];
 
   function metric(label: string, value: string): TableCell {
@@ -227,7 +228,11 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
             ] },
           },
           {
-            text: `${l('GST', 'जीएसटी')} ${qty(estimate.modifiers.gstPercent)}%  |  ${l('Contractor profit', 'ठेकेदार का मुनाफ़ा')} ${qty(estimate.modifiers.contractorProfitPercent)}%  |  ${l('Contingency', 'आकस्मिक खर्च')} ${qty(estimate.modifiers.contingencyPercent)}%`,
+            text: [
+              ...(estimate.modifiers.gstPercent ? [`${l('GST', 'जीएसटी')} ${qty(estimate.modifiers.gstPercent)}%`] : []),
+              `${l('Contractor profit', 'ठेकेदार का मुनाफ़ा')} ${qty(estimate.modifiers.contractorProfitPercent)}%`,
+              `${l('Contingency', 'आकस्मिक खर्च')} ${qty(estimate.modifiers.contingencyPercent)}%`,
+            ].join('  |  '),
             style: 'small', margin: [0, 7, 0, 0],
           },
         ],

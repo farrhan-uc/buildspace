@@ -20,7 +20,9 @@ export function SavedEstimateBudget({ estimate, savedTotal }: { estimate: Estima
   const rows = [
     { key: 'material', label: l('Materials', 'सामग्री'), value: material },
     { key: 'labour', label: l('Labour', 'मज़दूरी'), value: labour },
-    { key: 'allowances', label: l('GST, profit and contingency', 'जीएसटी, मुनाफ़ा और आकस्मिक खर्च'), value: allowances },
+    { key: 'allowances', label: estimate.modifiers.gstPercent
+      ? l('GST, profit and contingency', 'जीएसटी, मुनाफ़ा और आकस्मिक खर्च')
+      : l('Profit and contingency', 'मुनाफ़ा और आकस्मिक खर्च'), value: allowances },
   ];
   const showChart = estimate.projectTotal > 0 && rows.every(({ value }) => Number.isFinite(value) && value >= 0);
 
