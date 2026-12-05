@@ -50,13 +50,13 @@ const materialOverrides = [
   { key: 'paint_interior', label: ['Interior paint', 'अंदर का पेंट'] },
 ] as const;
 
-export function ProjectEditor({ saved }: { saved?: SavedProject }) {
+export function ProjectEditor({ saved, startEditing = false }: { saved?: SavedProject; startEditing?: boolean }) {
   const { locale, l, t } = useLanguage();
   const router = useRouter();
   const [scopedStore] = useState(() => saved ? createProjectStore(saved.draft) : undefined);
   const { project, modifiers, overrides, estimate, setField, setModifier, setOverride, setDraft, resetDefault } = useStore(scopedStore ?? useProjectStore);
   const [snapshot, setSnapshot] = useState(saved);
-  const [editing, setEditing] = useState(!saved);
+  const [editing, setEditing] = useState(!saved || startEditing);
   const [progress, setProgress] = useState<StageProgress[]>(saved?.draft.progress ?? []);
   const projectId = useRef(saved?.id);
   const [saving, setSaving] = useState(false);
@@ -278,6 +278,9 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
                 <RotateCcw size={16} aria-hidden="true" />{l('Restore saved values', 'सहेजी गई जानकारी वापस लाएँ')}
               </button>}
             </div>
+            {saved && editing && <a className="estimate-inline-action" href="#project-tracker">
+              <ClipboardList size={16} aria-hidden="true" />{l('Edit 13-stage expenses', '13 चरणों के खर्च संपादित करें')}
+            </a>}
             <div className="grid gap-5 md:grid-cols-2">
               <label className="block text-sm text-slate-200 md:col-span-2">
                 {l("Project name", "प्रोजेक्ट का नाम")}

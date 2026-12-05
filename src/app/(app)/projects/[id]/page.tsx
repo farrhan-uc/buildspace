@@ -11,7 +11,7 @@ import '../../../home.css';
 import '../estimate-workspace.css';
 import '../project-progress.css';
 
-export default async function SavedProjectPage({ params }: { params: { id: string } }) {
+export default async function SavedProjectPage({ params, searchParams }: { params: { id: string }; searchParams: { edit?: string | string[] } }) {
   const { id } = params;
   if (!isProjectId(id)) notFound();
 
@@ -36,5 +36,6 @@ export default async function SavedProjectPage({ params }: { params: { id: strin
   }
   if (!data) notFound();
 
-  return <ProjectEditor key={id} saved={readSavedProject(data)} />;
+  const edit = searchParams.edit === '1';
+  return <ProjectEditor key={`${id}-${edit}`} saved={readSavedProject(data)} startEditing={edit} />;
 }

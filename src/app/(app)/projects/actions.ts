@@ -1,11 +1,51 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { buildEstimate } from '@/engine';
 import { isProjectId, projectPath } from '@/lib/project-path';
 import { projectNumber, projectRecord, readProjectDraft, writeSavedInputs, type ProjectDraft } from '@/lib/saved-project';
 import { createClient } from '@/lib/supabase/server';
 import { readStageProgress } from '@/lib/project-progress';
+import { trackerBucket } from '@/lib/tracker-files';
+
+async function removeProjectFiles(userId: string, projectId: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return false;
+  const admin = createSupabaseClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const storage = admin.storage.from(trackerBucket);
+  const prefix = `${userId}/${projectId}`;
+  const { data: folders, error } = await storage.list(prefix, { limit: 100 });
+  if (error) return /bucket not found/i.test(error.message);
+  const removed = await Promise.all(folders.filter(({ id }) => id === null).map(async ({ name }) => {
+    const stagePath = `${prefix}/${name}`;
+    while (true) {
+      const { data: files, error: listError } = await storage.list(stagePath, { limit: 100 });
+      if (listError) return false;
+      if (!files.length) return true;
+      const { error: removeError } = await storage.remove(files.map((file) => `${stagePath}/${file.name}`));
+      if (removeError) return false;
+      if (files.length < 100) return true;
+    }
+  }));
+  return removed.every(Boolean);
+}
+
+export async function deleteSavedProject(id: string): Promise<'deleted' | 'files-pending' | 'missing' | 'expired' | 'error'> {
+  if (!isProjectId(id)) return 'missing';
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return 'expired';
+  const { data, error } = await supabase.from('projects').delete().eq('id', id).eq('user_id', user.id).select('id').maybeSingle();
+  if (error) return 'error';
+  revalidatePath('/dashboard');
+  revalidatePath(projectPath(id));
+  if (!data) return 'missing';
+  const removed = await removeProjectFiles(user.id, id).catch(() => false);
+  if (!removed) console.error('Could not clean up storage after deleting project', id);
+  return removed ? 'deleted' : 'files-pending';
+}
 
 type SaveRequest = {
   id: string;

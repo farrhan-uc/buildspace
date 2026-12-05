@@ -8,6 +8,10 @@ export function projectPath(id: string): `/projects/${string}` {
   return `/projects/${id}`;
 }
 
+export function projectEditPath(id: string): `/projects/${string}?edit=1#project-details` {
+  return `${projectPath(id)}?edit=1#project-details`;
+}
+
 export function isSavedProjectPath(value: string): value is ReturnType<typeof projectPath> {
   return value.startsWith('/projects/') && isProjectId(value.slice('/projects/'.length));
 }

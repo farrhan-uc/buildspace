@@ -2,9 +2,11 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, FolderClosed, Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, FolderClosed, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
-import { projectPath } from '@/lib/project-path';
+import { projectEditPath, projectPath } from '@/lib/project-path';
+import { deleteSavedProject } from '../projects/actions';
 import type { DashboardProject, summarizeProjects } from './dashboard-data';
 
 type DashboardProps = {
@@ -30,6 +32,32 @@ export function DashboardContent({ projects, name, summary, page, pageCount, off
   const areaLabel = l('Built-up area', 'निर्मित क्षेत्रफल');
   const estimateLabel = l('Saved estimate', 'सहेजा गया अनुमान');
   const dateLabel = l('Last updated', 'आखिरी बदलाव');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const projectSection = useRef<HTMLElement>(null);
+  const [selected, setSelected] = useState<DashboardProject>();
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<'expired' | 'error'>();
+  const [feedback, setFeedback] = useState<'deleted' | 'files-pending' | 'missing'>();
+
+  async function confirmDelete() {
+    if (!selected || deleting) return;
+    setDeleting(true);
+    setDeleteError(undefined);
+    try {
+      const status = await deleteSavedProject(selected.id);
+      if (status === 'error' || status === 'expired') {
+        setDeleteError(status);
+        return;
+      }
+      dialog.current?.close();
+      setFeedback(status);
+      projectSection.current?.focus({ preventScroll: true });
+    } catch {
+      setDeleteError('error');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="buildspace-home dashboard-page">
@@ -78,7 +106,7 @@ export function DashboardContent({ projects, name, summary, page, pageCount, off
               </dl>
             </section>
 
-            <section id="saved-projects" className="dashboard-projects" aria-labelledby="dashboard-projects-heading" tabIndex={-1}>
+            <section ref={projectSection} id="saved-projects" className="dashboard-projects" aria-labelledby="dashboard-projects-heading" tabIndex={-1}>
               <header className="dashboard-projects-heading">
                 <h2 id="dashboard-projects-heading">{l('Saved projects', 'सहेजे गए प्रोजेक्ट')}</h2>
                 {projects.length > 0 && (
@@ -88,11 +116,17 @@ export function DashboardContent({ projects, name, summary, page, pageCount, off
                   )}</p>
                 )}
               </header>
+              {feedback && <p className="dashboard-action-feedback" role="status">
+                {feedback === 'deleted' && l('Project deleted.', 'प्रोजेक्ट हटा दिया गया।')}
+                {feedback === 'missing' && l('This project is no longer available.', 'यह प्रोजेक्ट अब उपलब्ध नहीं है।')}
+                {feedback === 'files-pending' && l('Project deleted. Some private files could not be removed from storage.', 'प्रोजेक्ट हटा दिया गया। स्टोरेज से कुछ निजी फ़ाइलें हटाई नहीं जा सकीं।')}
+              </p>}
               {projects.length ? (
                 <div className="dashboard-project-panel">
                   <div className="dashboard-project-columns" aria-hidden="true">
                     <span>{projectLabel}</span>
                     <div><span>{areaLabel}</span><span>{estimateLabel}</span><span>{dateLabel}</span></div>
+                    <span className="dashboard-actions-label">{l('Actions', 'कार्रवाइयाँ')}</span>
                   </div>
                   <ul className="dashboard-project-list">
                     {projects.map((project) => (
@@ -122,6 +156,15 @@ export function DashboardContent({ projects, name, summary, page, pageCount, off
                             <dd>{project.updatedAt ? <time dateTime={project.updatedAt}>{date.format(new Date(project.updatedAt))}</time> : '—'}</dd>
                           </div>
                         </dl>
+                        <div className="dashboard-project-actions">
+                          <Link href={projectEditPath(project.id)} prefetch={false} className="dashboard-project-action" aria-label={l(`Edit ${project.name}`, `${project.name} संपादित करें`)}>
+                            <Pencil size={15} aria-hidden="true" />{l('Edit', 'संपादित करें')}
+                          </Link>
+                          <button type="button" className="dashboard-project-action dashboard-project-delete" aria-label={l(`Delete ${project.name}`, `${project.name} हटाएँ`)}
+                            onClick={() => { setSelected(project); setDeleteError(undefined); setFeedback(undefined); dialog.current?.showModal(); }}>
+                            <Trash2 size={15} aria-hidden="true" />{l('Delete', 'हटाएँ')}
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -146,6 +189,22 @@ export function DashboardContent({ projects, name, summary, page, pageCount, off
                 </div>
               )}
             </section>
+            <dialog ref={dialog} className="dashboard-delete-dialog" aria-labelledby="delete-project-heading" aria-describedby="delete-project-description"
+              onCancel={(event) => { if (deleting) event.preventDefault(); }}>
+              <h2 id="delete-project-heading">{l('Delete project?', 'प्रोजेक्ट हटाएँ?')}</h2>
+              <p id="delete-project-description">
+                {l('Permanently delete', 'स्थायी रूप से हटाएँ')} <strong dir="auto">{selected?.name}</strong>{l(' and its estimate, stage expenses, photos, and receipts.', ' और उसके अनुमान, चरणों के खर्च, तस्वीरें और रसीदें।')}
+              </p>
+              {deleteError && <p role="alert">{deleteError === 'expired'
+                ? l('Your session expired. Sign in again to delete this project.', 'आपका सत्र समाप्त हो गया है। प्रोजेक्ट हटाने के लिए दोबारा साइन इन करें।')
+                : l('The project could not be deleted. Try again.', 'प्रोजेक्ट हटाया नहीं जा सका। फिर कोशिश करें।')}</p>}
+              <div className="dashboard-dialog-actions">
+                <button autoFocus type="button" className="dashboard-project-action" disabled={deleting} onClick={() => dialog.current?.close()}>{l('Cancel', 'रद्द करें')}</button>
+                <button type="button" className="home-button home-button-accent" disabled={deleting} onClick={() => void confirmDelete()}>
+                  <Trash2 size={16} aria-hidden="true" />{deleting ? l('Deleting…', 'हटाया जा रहा है…') : l('Delete project', 'प्रोजेक्ट हटाएँ')}
+                </button>
+              </div>
+            </dialog>
           </>
         )}
       </div>

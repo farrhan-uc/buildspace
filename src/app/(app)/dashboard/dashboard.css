@@ -107,7 +107,7 @@ html[lang="hi"] .dashboard-page :is(h1, h2, h3) {
 }
 .dashboard-project-columns, .dashboard-project {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 2fr) minmax(10rem, auto);
   align-items: center;
   gap: 1rem;
   padding-inline: clamp(1rem, 2.7vw, 1.75rem);
@@ -165,6 +165,45 @@ html[lang="hi"] .dashboard-page :is(h1, h2, h3) {
 }
 .dashboard-project-data { color: var(--home-muted); font-size: .86rem; }
 .dashboard-project-cost { color: var(--home-dark); font-size: .96rem; font-weight: 680; }
+.dashboard-actions-label { text-align: end; }
+.dashboard-project-actions, .dashboard-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .35rem;
+}
+.dashboard-project-actions { position: relative; z-index: 1; }
+.dashboard-project-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .4rem;
+  padding-inline: .6rem;
+  border-radius: 8px;
+  color: var(--home-dark);
+  font-size: .87rem;
+  font-weight: 650;
+}
+.dashboard-project-action:hover { text-decoration: underline; text-underline-offset: .2em; }
+.dashboard-project-delete { color: var(--home-accent-hover); }
+.dashboard-delete-dialog {
+  position: fixed;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1.1rem, 4vw, 1.65rem);
+  border: 1px solid var(--home-line);
+  border-radius: 14px;
+  background: var(--home-surface);
+  color: var(--home-dark);
+}
+.dashboard-delete-dialog::backdrop { background: color-mix(in srgb, var(--home-dark), transparent 48%); }
+.dashboard-delete-dialog p, .dashboard-action-feedback { overflow-wrap: anywhere; color: var(--home-muted); }
+.dashboard-delete-dialog p { margin-top: .75rem; }
+.dashboard-delete-dialog p[role="alert"] { color: var(--home-accent-hover); }
+.dashboard-dialog-actions { margin-top: 1rem; }
+.dashboard-dialog-actions button:disabled { opacity: .65; cursor: wait; }
+.dashboard-action-feedback { margin-bottom: .8rem; }
 .dashboard-project-columns > div > :nth-child(n + 2),
 .dashboard-project-data > :nth-child(n + 2) { text-align: end; }
 .dashboard-pagination {
@@ -198,7 +237,7 @@ html[lang="hi"] .dashboard-page :is(h1, h2, h3) {
 .dashboard-empty-copy a { margin-top: .35rem; }
 .dashboard-empty-image { position: relative; min-height: 12.5rem; background: #ceac86; }
 .dashboard-empty-image img { object-fit: cover; }
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .dashboard-page { min-height: calc(100svh - 66px); }
   .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .dashboard-metric-primary { grid-column: 1 / -1; }
@@ -220,6 +259,7 @@ html[lang="hi"] .dashboard-page :is(h1, h2, h3) {
     white-space: normal;
   }
   .dashboard-project-data > :nth-child(n + 2) { text-align: start; }
+  .dashboard-project-actions { border-top: 1px solid var(--home-line); padding-top: .25rem; }
 }
 @media (max-width: 620px) {
   .dashboard-empty { grid-template-columns: minmax(0, 1fr); }
