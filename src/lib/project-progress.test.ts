@@ -27,4 +27,12 @@ describe('saved project tracking', () => {
     const saved = readSavedProject({ id: 'project', name: 'House', inputs, updated_at: null });
     expect(saved.draft.progress).toEqual(progress);
   });
+
+  it('uses a manually entered actual total, including zero, before the expense sum', () => {
+    const stages = buildEstimate().stages;
+    const progress = readStageProgress([{ key: stages[0].stageKey, plannedCost: 200, actualCost: 0, expenses: [{ id: 'bill-1', amount: 300 }] }]);
+    expect(getStageProgressRows(stages, progress)[0]).toMatchObject({ planned: 200, actual: 0, variance: -200 });
+    progress[0].actualCost = null;
+    expect(getStageProgressRows(stages, progress)[0]).toMatchObject({ planned: 200, actual: 300, variance: 100 });
+  });
 });

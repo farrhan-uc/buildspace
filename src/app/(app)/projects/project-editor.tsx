@@ -254,7 +254,7 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
           <a key={anchor} href={anchor}><Icon size={16} aria-hidden="true" />{label}</a>
         ))}
       </nav>
-      {saved && <ProjectProgressPanel stages={estimate.stages} progress={progress} editing={editing} saving={saving}
+      {saved && <ProjectProgressPanel projectId={saved.id} stages={estimate.stages} progress={progress} savedProgress={snapshot?.draft.progress ?? []} editing={editing} saving={saving}
         onEdit={() => setEditing(true)} onChange={(rows) => { setProgress(rows); setSaveStatus(undefined); }} />}
       {saved && (
         <div className="estimate-review-layout">
