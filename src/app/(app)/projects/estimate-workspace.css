@@ -306,6 +306,11 @@ html[lang='hi'] .saved-estimate-page :is(h1, h2, .estimate-kicker) { letter-spac
 .estimate-error { max-width: 36rem; padding-top: 1rem; }
 .estimate-error p { margin-block: .75rem 1rem; color: var(--home-muted); }
 .estimate-error .estimate-button { width: fit-content; }
+.new-estimate-intro { margin-top: .75rem; max-width: 45ch; color: var(--home-muted); font-size: .94rem; }
+
+@media (min-width: 821px) {
+  .new-estimate-page fieldset .estimate-budget { position: sticky; top: 92px; }
+}
 
 @media (max-width: 820px) {
   .estimate-review-layout { grid-template-columns: minmax(0, 1fr); }

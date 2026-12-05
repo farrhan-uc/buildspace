@@ -4,7 +4,7 @@ export type Locale = (typeof locales)[number];
 type Dictionary = Record<string, string>;
 export const translations: Record<Locale, Dictionary> = {
   en: {
-    language: 'Language', dashboard: 'MY SITE', settings: 'Settings', suppliers: 'Suppliers', reports: 'Reports', visualizer: 'AI Visualizer',
+    language: 'Language', dashboard: 'My Site', settings: 'Settings', suppliers: 'Suppliers', reports: 'Reports', visualizer: 'AI Visualizer',
     menu: 'Menu', newProject: 'New project', startProject: 'Start a project', estimator: 'Estimator',
     howItWorks: 'How it works', skipContent: 'Skip to content', checkingAccess: 'Checking access…',
     homeLink: 'BuildSpace home', stageGuideLink: 'BuildSpace — 13 Stages', mobileNav: 'Primary mobile', appNav: 'Workspace', mobileAppNav: 'Mobile workspace',

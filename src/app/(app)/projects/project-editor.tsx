@@ -7,8 +7,7 @@ import { useStore } from 'zustand';
 import { shallow } from 'zustand/shallow';
 import { ArrowLeft, Building2, CalendarDays, ChevronDown, CircleDollarSign, Download, Layers3, MapPin, Package, RotateCcw, Save, SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
-import { estimateStageName, hindiBillUnits, hindiVolatility } from '@/lib/estimate-language';
-import type { BillOfMaterials } from '@/engine';
+import { hindiVolatility } from '@/lib/estimate-language';
 import { defaultRates, defaultTargetRatePerSqFt } from '@/engine/rates';
 import type { Locale } from '@/lib/i18n';
 import { projectPath } from '@/lib/project-path';
@@ -16,7 +15,6 @@ import { createProjectStore, useProjectStore } from '@/lib/project-store';
 import type { SavedProject } from '@/lib/saved-project';
 import { getAuthPageHref } from '@/lib/tool-return';
 import { saveProjectEstimate } from './actions';
-import { ProjectLineItems } from './project-line-items';
 import { SavedEstimateBudget, SavedEstimateMaterials, SavedEstimateNextSteps, SavedEstimateStages } from './saved-estimate-sections';
 
 const formatCurrency = (value: number) =>
@@ -70,7 +68,6 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
     saved: l("Changes saved to this project.", "बदलाव इसी प्रोजेक्ट में सहेज दिए गए हैं।"),
   };
   const lastSavedTotal = snapshot?.savedTotal;
-  const costDrivers = saved ? [] : [...estimate.stages].sort((a, b) => b.subtotal - a.subtotal).slice(0, 4);
   const canDownload = !saving && pdfStatus !== 'preparing' && project.builtUpAreaSqFt > 0 && Number.isFinite(estimate.projectTotal);
   const canSave = !saving && saveStatus !== 'conflict';
   const areaUnit = l('sq ft', 'वर्ग फुट');
@@ -81,13 +78,12 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
   }).format(new Date(savedAt));
   const location = project.city.trim() || project.region?.trim();
   const buildingType = buildingTypeLabels[project.buildingType];
-  const sections = [
-    { anchor: '#estimate-overview', label: l('Budget', 'बजट'), icon: CircleDollarSign },
-    { anchor: '#estimate-stages', label: l('13 stages', '13 चरण'), icon: Layers3 },
-    { anchor: '#estimate-materials', label: l('Materials', 'सामग्री'), icon: Package },
-    { anchor: '#project-details', label: l('Project details', 'प्रोजेक्ट की जानकारी'), icon: Building2 },
-    { anchor: '#estimate-rates', label: l('Rates & allowances', 'दरें और अतिरिक्त खर्च'), icon: SlidersHorizontal },
-  ];
+  const budget = { anchor: '#estimate-overview', label: l('Budget', 'बजट'), icon: CircleDollarSign };
+  const stages = { anchor: '#estimate-stages', label: l('13 stages', '13 चरण'), icon: Layers3 };
+  const materials = { anchor: '#estimate-materials', label: l('Materials', 'सामग्री'), icon: Package };
+  const details = { anchor: '#project-details', label: l('Project details', 'प्रोजेक्ट की जानकारी'), icon: Building2 };
+  const rates = { anchor: '#estimate-rates', label: l('Rates & allowances', 'दरें और अतिरिक्त खर्च'), icon: SlidersHorizontal };
+  const sections = saved ? [budget, stages, materials, details, rates] : [details, budget, rates, stages, materials];
 
   async function saveProject() {
     if (saving) return;
@@ -140,16 +136,17 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
   }
 
   return (
-    <div className={saved ? 'buildspace-home saved-estimate-page' : 'mx-auto max-w-7xl px-6 py-10'}>
+    <div className={`buildspace-home saved-estimate-page${saved ? '' : ' new-estimate-page'}`}>
       {saved && (
         <Link href="/dashboard#saved-projects" className="estimate-back">
           <ArrowLeft size={16} aria-hidden="true" />{l('Back to saved projects', 'सहेजे गए प्रोजेक्ट पर लौटें')}
         </Link>
       )}
-      <header className={saved ? 'estimate-masthead' : 'mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'}>
+      <header className="estimate-masthead">
         <div className="min-w-0">
-          <div className={saved ? 'estimate-kicker' : 'text-xs uppercase tracking-[0.28em] text-brass'}>{saved ? l('Saved estimate', 'सहेजा गया अनुमान') : t('newProject')}</div>
-          <h1 id="project-editor-heading" className="mt-3 break-words text-4xl font-semibold text-paper">{saved ? (project.projectName.trim() || snapshot?.draft.project.projectName) : l("Project wizard", "प्रोजेक्ट की जानकारी")}</h1>
+          <div className="estimate-kicker">{saved ? l('Saved estimate', 'सहेजा गया अनुमान') : t('newProject')}</div>
+          <h1 id="project-editor-heading" className="mt-3 break-words text-4xl font-semibold text-paper">{saved ? (project.projectName.trim() || snapshot?.draft.project.projectName) : l('Plan your estimate', 'अपना अनुमान बनाएँ')}</h1>
+          {!saved && <p className="new-estimate-intro">{l('Enter your project details and review the construction costs before saving.', 'प्रोजेक्ट की जानकारी भरें और सहेजने से पहले निर्माण की लागत देखें।')}</p>}
           {saved && <ul className="estimate-project-meta">
             {location && <li><MapPin size={15} aria-hidden="true" />{location}</li>}
             <li><Building2 size={15} aria-hidden="true" />{l(buildingType[0], buildingType[1])}</li>
@@ -157,9 +154,9 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
             {hasChanges && <li className="estimate-draft-status">{l('Unsaved changes', 'बदलाव सहेजे नहीं गए')}</li>}
           </ul>}
         </div>
-        <div className={saved ? 'estimate-actions' : 'flex shrink-0 flex-wrap items-center gap-3'}>
-          <button type="button" onClick={saveProject} disabled={!canSave} className={saved ? 'estimate-button estimate-button-primary' : 'min-h-11 rounded-full bg-brass px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-60'}>
-            {saved && <Save size={16} aria-hidden="true" />}
+        <div className="estimate-actions">
+          <button type="button" onClick={saveProject} disabled={!canSave} className="estimate-button estimate-button-primary">
+            <Save size={16} aria-hidden="true" />
             {saving ? t('saving') : snapshot ? l('Save changes', 'बदलाव सहेजें') : l('Save estimate', 'अनुमान सहेजें')}
           </button>
           {saved ? (
@@ -195,32 +192,30 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
               type="button"
               onClick={restoreInputs}
               disabled={!canSave}
-              className="min-h-11 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200 transition hover:border-brass/40 hover:text-paper disabled:opacity-60"
+              className="estimate-button"
             >
-              {l('Reset to sample', 'फिर से उदाहरण भरें')}
+              <RotateCcw size={16} aria-hidden="true" />{l('Reset to sample', 'फिर से उदाहरण भरें')}
             </button>
           )}
         </div>
       </header>
-      {saved && (
-        <dl className="estimate-totals" aria-label={l('Estimate summary', 'अनुमान का सारांश')}>
-          <div className="estimate-total">
-            <dt>{l('Total estimated cost', 'कुल अनुमानित लागत')}</dt>
-            <dd>
-              {formatCurrency(estimate.projectTotal)}
-              <span className="estimate-basis">{project.targetRatePerSqFt ? l('Target-rate estimate', 'लक्ष्य दर पर आधारित') : l('Item-rate estimate', 'मदवार दरों पर आधारित')}</span>
-            </dd>
-          </div>
-          <div className="estimate-metric">
-            <dt>{l('Cost per sq ft', 'प्रति वर्ग फुट लागत')}</dt>
-            <dd>{formatCurrency(estimate.perSqFt)} <span>/ {areaUnit}</span></dd>
-          </div>
-          <div className="estimate-metric">
-            <dt>{l('Built-up area', 'निर्मित क्षेत्रफल')}</dt>
-            <dd>{project.builtUpAreaSqFt.toLocaleString('en-IN')} <span>{areaUnit}</span></dd>
-          </div>
-        </dl>
-      )}
+      <dl className="estimate-totals" aria-label={l('Estimate summary', 'अनुमान का सारांश')}>
+        <div className="estimate-total">
+          <dt>{l('Total estimated cost', 'कुल अनुमानित लागत')}</dt>
+          <dd>
+            {formatCurrency(estimate.projectTotal)}
+            <span className="estimate-basis">{project.targetRatePerSqFt ? l('Target-rate estimate', 'लक्ष्य दर पर आधारित') : l('Item-rate estimate', 'मदवार दरों पर आधारित')}</span>
+          </dd>
+        </div>
+        <div className="estimate-metric">
+          <dt>{l('Cost per sq ft', 'प्रति वर्ग फुट लागत')}</dt>
+          <dd>{formatCurrency(estimate.perSqFt)} <span>/ {areaUnit}</span></dd>
+        </div>
+        <div className="estimate-metric">
+          <dt>{l('Built-up area', 'निर्मित क्षेत्रफल')}</dt>
+          <dd>{project.builtUpAreaSqFt.toLocaleString('en-IN')} <span>{areaUnit}</span></dd>
+        </div>
+      </dl>
       {saveStatus && (
         <div className="estimate-message mb-5 max-w-2xl rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-paper" role={saveStatus === 'saved' ? 'status' : 'alert'}>
           {saveMessages[saveStatus]}
@@ -238,12 +233,12 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
         </p>
       )}
 
-      {saved && <>
-        <nav className="estimate-section-nav" aria-label={l('Estimate sections', 'अनुमान के भाग')}>
-          {sections.map(({ anchor, label, icon: Icon }) => (
-            <a key={anchor} href={anchor}><Icon size={16} aria-hidden="true" />{label}</a>
-          ))}
-        </nav>
+      <nav className="estimate-section-nav" aria-label={l('Estimate sections', 'अनुमान के भाग')}>
+        {sections.map(({ anchor, label, icon: Icon }) => (
+          <a key={anchor} href={anchor}><Icon size={16} aria-hidden="true" />{label}</a>
+        ))}
+      </nav>
+      {saved && (
         <div className="estimate-review-layout">
           <div className="estimate-review-main">
             <SavedEstimateBudget estimate={estimate} savedTotal={lastSavedTotal} />
@@ -254,19 +249,17 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
             <SavedEstimateNextSteps />
           </div>
         </div>
-      </>}
+      )}
 
       <fieldset aria-labelledby="project-editor-heading" className="min-w-0" disabled={saving} onChangeCapture={() => { if (saveStatus === 'saved') setSaveStatus(undefined); }}>
-        <div className={saved ? 'estimate-edit-section' : 'grid gap-6 xl:grid-cols-[1.45fr_0.85fr]'}>
-          <div id={saved ? 'project-details' : undefined} tabIndex={saved ? -1 : undefined} className="estimate-panel space-y-6 rounded-[28px] border border-white/10 bg-white/5 p-6 shadow-soft">
-            {saved && (
-              <div className="estimate-panel-heading">
-                <h2>{l('Project details', 'प्रोजेक्ट की जानकारी')}</h2>
-                <button type="button" onClick={restoreInputs} disabled={!canSave || !hasChanges} className="estimate-restore estimate-inline-action">
-                  <RotateCcw size={16} aria-hidden="true" />{l('Restore saved values', 'सहेजी गई जानकारी वापस लाएँ')}
-                </button>
-              </div>
-            )}
+        <div className={saved ? 'estimate-edit-section' : 'estimate-review-layout'}>
+          <div id="project-details" tabIndex={-1} className="estimate-panel space-y-6 rounded-[28px] border border-white/10 bg-white/5 p-6 shadow-soft">
+            <div className="estimate-panel-heading">
+              <h2>{l('Project details', 'प्रोजेक्ट की जानकारी')}</h2>
+              {saved && <button type="button" onClick={restoreInputs} disabled={!canSave || !hasChanges} className="estimate-restore estimate-inline-action">
+                <RotateCcw size={16} aria-hidden="true" />{l('Restore saved values', 'सहेजी गई जानकारी वापस लाएँ')}
+              </button>}
+            </div>
             <div className="grid gap-5 md:grid-cols-2">
               <label className="block text-sm text-slate-200 md:col-span-2">
                 {l("Project name", "प्रोजेक्ट का नाम")}
@@ -454,79 +447,12 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
             </div>
           </div>
 
-          {!saved && <aside className="estimate-panel estimate-cost-panel rounded-[28px] border border-brass/20 bg-brass/10 p-6 shadow-soft">
-                <div className="text-xs uppercase tracking-[0.24em] text-brass">{l('Live estimate', 'तुरंत लागत अनुमान')}</div>
-                <div className="mt-4 text-4xl font-semibold text-paper">{formatCurrency(estimate.projectTotal)}</div>
-            <div className="mt-2 text-sm text-slate-200">{l('Cost per sq ft', 'प्रति वर्ग फुट लागत')}: {formatCurrency(estimate.perSqFt)}</div>
-            <dl className="estimate-subtotal mt-6 space-y-2 rounded-2xl border border-white/10 bg-slate-950/40 p-4 text-sm text-slate-300">
-              <div className="flex items-center justify-between gap-3">
-                <dt>{l("Subtotal before allowances", "अतिरिक्त खर्चों से पहले की लागत")}</dt>
-                <dd className="font-semibold">{formatCurrency(estimate.totalBeforeModifiers)}</dd>
-              </div>
-              <div className="flex justify-between gap-3"><dt>{l('GST', 'जीएसटी')}</dt><dd>{modifiers.gstPercent}%</dd></div>
-              <div className="flex justify-between gap-3"><dt>{l('Contractor profit', 'ठेकेदार का मुनाफ़ा')}</dt><dd>{modifiers.contractorProfitPercent}%</dd></div>
-              <div className="flex justify-between gap-3"><dt>{l('Contingency', 'आकस्मिक खर्च')}</dt><dd>{modifiers.contingencyPercent}%</dd></div>
-            </dl>
-
-            <div className="mt-6 space-y-4">
-              <div className="text-sm uppercase tracking-[0.18em] text-slate-400">{l("Cost drivers", "खर्च के मुख्य हिस्से")}</div>
-              {costDrivers.map((stage) => (
-                <div key={stage.stageKey} className="estimate-row flex items-center justify-between rounded-2xl border border-white/10 bg-slate-950/40 px-3 py-2">
-                  <span className="text-sm text-slate-200">{estimateStageName(stage, locale)}</span>
-                  <span className="text-sm font-medium text-brass">{formatCurrency(stage.subtotal)}</span>
-                </div>
-              ))}
-            </div>
-          </aside>}
+          {!saved && <SavedEstimateBudget estimate={estimate} />}
         </div>
 
-        {!saved && <div className="mt-8 grid gap-6 xl:grid-cols-[1.45fr_0.85fr]">
-          <section className="estimate-panel rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-paper">{l("Stage estimate", "चरणवार अनुमान")}</h2>
-              <span className="text-xs uppercase tracking-[0.2em] text-slate-400">{estimate.stages.length} {l("stages", "चरण")}</span>
-            </div>
-
-            <div className="estimate-stage-grid grid gap-3 md:grid-cols-2">
-              {estimate.stages.map((stage) => (
-                <div key={stage.stageKey} className="estimate-stage-card rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="text-sm font-medium text-paper">{estimateStageName(stage, locale)}</div>
-                      <div className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-400">{stage.percentOfProject}%</div>
-                    </div>
-                    <div className="text-right text-base font-semibold text-brass">{formatCurrency(stage.subtotal)}</div>
-                  </div>
-                  <div className="estimate-stage-track mt-3 h-1.5 rounded-full bg-slate-800">
-                    <div className="h-full rounded-full bg-gradient-to-r from-brass to-amber-300" style={{ width: `${Math.min(stage.percentOfProject, 100)}%` }} />
-                  </div>
-                  <div className="mt-3 text-xs text-slate-400">{l("Range", "लागत सीमा")}: {formatCurrency(stage.range.min)} – {formatCurrency(stage.range.max)}</div>
-                  <ProjectLineItems items={stage.items} />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <aside className="estimate-panel rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
-            <h2 className="text-xl font-semibold text-paper">{l('BOM snapshot', 'निर्माण सामग्री की मात्रा')}</h2>
-            <div className="mt-5 grid gap-3">
-              {Object.entries(estimate.bom).map(([key, value]) => (
-                <div key={key} className="estimate-row flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
-                  <span className="text-sm text-slate-300">
-                    {locale === 'hi' ? hindiBillUnits[key as keyof BillOfMaterials] : key
-                      .replace(/([A-Z])/g, ' $1')
-                      .replace(/^./, (letter) => letter.toUpperCase())}
-                  </span>
-                  <span className="font-medium text-paper">{value.toLocaleString()}</span>
-                </div>
-              ))}
-            </div>
-          </aside>
-        </div>}
-
-        <div id="estimate-rates" tabIndex={saved ? -1 : undefined} className="estimate-panel estimate-rate-panel mt-8 scroll-mt-24 rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
+        <div id="estimate-rates" tabIndex={-1} className="estimate-panel estimate-rate-panel mt-8 scroll-mt-24 rounded-[28px] border border-white/10 bg-slate-950/70 p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-semibold text-paper">{saved ? l('Rates & allowances', 'दरें और अतिरिक्त खर्च') : l('Editable rate overrides', 'सामग्री की दरें बदलें')}</h2>
+            <h2 className="text-xl font-semibold text-paper">{l('Rates & allowances', 'दरें और अतिरिक्त खर्च')}</h2>
             <div className="text-xs uppercase tracking-[0.2em] text-slate-400">{locale === 'hi' ? hindiVolatility[modifiers.rateVolatility] : modifiers.rateVolatility}</div>
           </div>
 
@@ -576,6 +502,10 @@ export function ProjectEditor({ saved }: { saved?: SavedProject }) {
           </div>
         </div>
       </fieldset>
+      {!saved && <div className="estimate-review-layout estimate-edit-section">
+        <SavedEstimateStages stages={estimate.stages} />
+        <SavedEstimateMaterials bom={estimate.bom} />
+      </div>}
     </div>
   );
 }
