@@ -80,7 +80,7 @@ export function ProjectProgressPanel({ projectId, stages, progress, savedProgres
       <header className="tracker-header">
         <div>
           <h2 id="project-tracker-heading">{l('13-stage project tracker', '13 चरणों का प्रोजेक्ट ट्रैकर')}</h2>
-          <p>{l('Compare estimated and actual costs. Open a stage to see its photos and receipts.', 'अनुमान और वास्तविक खर्च की तुलना करें। तस्वीरें और रसीदें देखने के लिए चरण खोलें।')}</p>
+          <p>{l('Compare estimated and actual costs. Open a stage to see its expenses and receipts.', 'अनुमान और वास्तविक लागत की तुलना करें। खर्च और रसीदें देखने के लिए चरण खोलें।')}</p>
         </div>
         <button type="button" className="estimate-button" onClick={exportProgress} disabled={saving}><Download size={16} aria-hidden="true" />{l('Download tracker CSV', 'ट्रैकर CSV डाउनलोड करें')}</button>
       </header>

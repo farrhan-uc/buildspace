@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Download, Plus, Save, Trash2, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, Plus, Save, Trash2 } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
-import { trackerFileLimit, trackerImageTypes, trackerReceiptTypes, type TrackerFile } from '@/lib/tracker-files';
+import { trackerFileLimit, trackerReceiptTypes, type TrackerFile } from '@/lib/tracker-files';
 import { costCategories, expenseCategoryLabel, maxStageAmount, maxStageExpenses, stageAmount, type Expense, type StageProgress } from '@/lib/project-progress';
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -27,9 +27,7 @@ export function StageAttachments({ projectId, row, savedExpenses, previousActual
   const [files, setFiles] = useState<TrackerFile[]>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [photoDate, setPhotoDate] = useState(today);
   const [reload, setReload] = useState(0);
-  const photoInput = useRef<HTMLInputElement>(null);
   const endpoint = `/api/projects/${projectId}/stages/${row.key}/files`;
   const linkedExpenses = savedExpenses.map(({ id }) => id).join(',');
 
@@ -43,18 +41,18 @@ export function StageAttachments({ projectId, row, savedExpenses, previousActual
     return () => controller.abort();
   }, [endpoint, linkedExpenses, reload]);
 
-  function url(file: TrackerFile, preview = false) {
-    return `${endpoint}?${new URLSearchParams({ key: file.key, ...(preview && { preview: '1' }) })}`;
+  function url(file: TrackerFile) {
+    return `${endpoint}?${new URLSearchParams({ key: file.key })}`;
   }
 
-  async function upload(file: File, date: string, expenseId?: string) {
+  async function upload(file: File, date: string, expenseId: string) {
     setError(undefined);
     if (file.size > trackerFileLimit) { setError('size'); return; }
     if (!date) { setError('invalid'); return; }
     const body = new FormData();
     body.set('file', file);
     body.set('date', date);
-    if (expenseId) body.set('expenseId', expenseId);
+    body.set('expenseId', expenseId);
     setBusy(true);
     try {
       const response = await fetch(endpoint, { method: 'POST', body });
@@ -63,7 +61,6 @@ export function StageAttachments({ projectId, row, savedExpenses, previousActual
       else {
         setFiles((current) => [...(current ?? []), result.file].sort((a, b) => b.date.localeCompare(a.date)));
         setReload((value) => value + 1);
-        if (!expenseId && photoInput.current) photoInput.current.value = '';
       }
     } catch { setError('failed'); }
     finally { setBusy(false); }
@@ -91,8 +88,6 @@ export function StageAttachments({ projectId, row, savedExpenses, previousActual
     </div>;
   }
 
-  const photosByDate = new Map<string, TrackerFile[]>();
-  for (const file of files ?? []) if (!file.expenseId) photosByDate.set(file.date, [...(photosByDate.get(file.date) ?? []), file]);
   const messages: Record<string, string> = {
     size: l('Choose a file up to 3 MB.', '3 MB तक की फ़ाइल चुनें।'),
     invalid: l('Select a valid date and a supported file.', 'सही तारीख और समर्थित फ़ाइल चुनें।'),
@@ -152,29 +147,6 @@ export function StageAttachments({ projectId, row, savedExpenses, previousActual
         </button>
         {saveFeedback && <p className="tracker-context" role={saveFeedback.success ? 'status' : 'alert'}>{saveFeedback.text}</p>}
       </div>}
-    </div>
-    <div className="tracker-site-photos">
-      <h3>{l('Site photos', 'साइट की तस्वीरें')}</h3>
-      {!files && !error && <p className="tracker-context" role="status">{l('Loading files…', 'फ़ाइलें लोड हो रही हैं…')}</p>}
-      {files && !photosByDate.size && <p className="tracker-context">{l('No site photos yet.', 'अभी साइट की कोई तस्वीर नहीं है।')}</p>}
-      {[...photosByDate].map(([date, photos]) => <div key={date} className="tracker-photo-group">
-        <h4><time dateTime={date}>{date}</time></h4>
-        <ul className="tracker-photos">{photos.map((file) => <li key={file.key}>
-          {/* Private thumbnails are authorized by the same route as downloads. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url(file, true)} width={192} height={120} loading="lazy" alt={l(`Site photo on ${date}`, `${date} की साइट तस्वीर`)} />
-          {fileActions(file)}
-        </li>)}</ul>
-      </div>)}
-      {editing && <form className="tracker-file-form" onSubmit={(event) => {
-        event.preventDefault();
-        const file = photoInput.current?.files?.[0];
-        if (file) void upload(file, photoDate);
-      }}>
-        <label>{l('Photo date', 'तस्वीर की तारीख')}<input type="date" required value={photoDate} onChange={(event) => setPhotoDate(event.target.value)} /></label>
-        <label>{l('Site photo', 'साइट की तस्वीर')}<input type="file" required accept={trackerImageTypes.join(',')} ref={photoInput} /></label>
-        <button type="submit" className="estimate-button" disabled={busy || saving || !files}><Upload size={15} aria-hidden="true" />{busy ? l('Working…', 'कार्य जारी है…') : l('Upload photo', 'तस्वीर अपलोड करें')}</button>
-      </form>}
     </div>
   </div>;
 }

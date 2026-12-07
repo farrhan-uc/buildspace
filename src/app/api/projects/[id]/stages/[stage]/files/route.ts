@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { isProjectId } from '@/lib/project-path';
 import { isTrackerStage, readStageProgress, trackerDate } from '@/lib/project-progress';
 import { createClient } from '@/lib/supabase/server';
-import { readTrackerFile, trackerBucket, trackerFileLimit, trackerImageTypes, trackerObjectKey, trackerReceiptTypes, trackerStageFileLimit } from '@/lib/tracker-files';
+import { readTrackerFile, trackerBucket, trackerFileLimit, trackerObjectKey, trackerReceiptTypes, trackerStageFileLimit } from '@/lib/tracker-files';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,13 +50,16 @@ async function getPrivateBucket({ admin }: Access, create: boolean) {
 }
 
 async function listFiles({ admin, prefix, receipts }: Access) {
-  const { data, error } = await admin.storage.from(trackerBucket).list(prefix, { limit: trackerStageFileLimit + 1 });
+  // Account for legacy photos without counting them toward the receipt limit.
+  const { data, error } = await admin.storage.from(trackerBucket).list(prefix, { limit: trackerStageFileLimit * 2 + 1 });
   if (error) return null;
-  const files = (data ?? []).flatMap(({ name }) => {
+  const attachments = (data ?? []).flatMap(({ name }) => {
     const file = readTrackerFile(name);
-    return file && (!file.expenseId || receipts.has(file.expenseId)) ? [file] : [];
-  }).sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
-  return { files, count: data?.length ?? 0 };
+    return file?.expenseId ? [{ ...file, expenseId: file.expenseId }] : [];
+  });
+  const files = attachments.filter(({ expenseId }) => receipts.has(expenseId))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+  return { files, count: attachments.length };
 }
 
 export async function GET(request: Request, context: Context) {
@@ -92,14 +95,13 @@ export async function POST(request: Request, context: Context) {
   const form = await request.formData().catch(() => null);
   const file = form?.get('file');
   const suppliedExpense = form?.get('expenseId');
-  const expenseId = typeof suppliedExpense === 'string' && suppliedExpense ? suppliedExpense : null;
   const date = trackerDate(form?.get('date'));
-  if (!(file instanceof File) || !file.size || !date || !(expenseId ? trackerReceiptTypes : trackerImageTypes).includes(file.type)) return result({ error: 'invalid' }, 400);
-  if (expenseId && !owner.receipts.has(expenseId)) return result({ error: 'unsaved' }, 409);
+  if (!(file instanceof File) || !file.size || !date || !trackerReceiptTypes.includes(file.type)) return result({ error: 'invalid' }, 400);
+  if (typeof suppliedExpense !== 'string' || !owner.receipts.has(suppliedExpense)) return result({ error: 'unsaved' }, 409);
   if (file.size > trackerFileLimit) return result({ error: 'size' }, 413);
 
-  let data = Buffer.from(await file.arrayBuffer());
-  let type = file.type;
+  const data = Buffer.from(await file.arrayBuffer());
+  const type = file.type;
   let extension = 'pdf';
   try {
     if (type === 'application/pdf') {
@@ -109,13 +111,7 @@ export async function POST(request: Request, context: Context) {
       const metadata = await image.metadata();
       const format = type === 'image/jpeg' ? 'jpeg' : type.slice(6);
       if (metadata.format !== format || (metadata.pages ?? 1) !== 1) return result({ error: 'invalid' }, 400);
-      if (!expenseId) {
-        data = Buffer.from(await image.rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 84 }).toBuffer());
-        type = 'image/webp';
-        extension = 'webp';
-      } else {
-        extension = format === 'jpeg' ? 'jpg' : format;
-      }
+      extension = format === 'jpeg' ? 'jpg' : format;
     }
   } catch {
     return result({ error: 'invalid' }, 400);
@@ -124,7 +120,7 @@ export async function POST(request: Request, context: Context) {
   const existing = await listFiles(owner);
   if (!existing) return result({ error: 'failed' }, 502);
   if (existing.count >= trackerStageFileLimit) return result({ error: 'full' }, 409);
-  const key = trackerObjectKey(file.name, extension, date, expenseId, randomUUID());
+  const key = trackerObjectKey(file.name, extension, date, suppliedExpense, randomUUID());
   const { error } = await owner.admin.storage.from(trackerBucket).upload(`${owner.prefix}/${key}`, data, { contentType: type, cacheControl: '0', upsert: false });
   return error ? result({ error: 'failed' }, 502) : result({ file: readTrackerFile(key) }, 201);
 }
