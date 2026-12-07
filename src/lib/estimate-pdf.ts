@@ -3,6 +3,7 @@ import type { EstimateResult, ProjectInput, StageResult } from '@/engine';
 import { cpwdBenchmarkUrl, kotaSupplierUrl, rajasthanBuildingRatesUrl } from '@/engine/rates';
 import { estimateItemName, estimateItemUnit, estimateStageName } from './estimate-language';
 import { getEstimateCostBreakdown } from './estimate-summary';
+import { brandMarkSvg } from './brand-mark';
 import { costCategories, expenseCategoryLabel, getStageProgressRows, progressStatusLabel, summarizeStageCategories, type StageProgress } from './project-progress';
 import type { Locale } from './i18n';
 
@@ -14,14 +15,6 @@ const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'IN
 const numbers = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const pdfFont = 'BuildSpaceSans';
 const pageInset = 38;
-// Matches the DraftingCompass mark in the site's header.
-const logoMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
-  <rect width="36" height="36" rx="9" fill="${palette.rust}"/>
-  <g transform="translate(7 7) scale(.92)" fill="none" stroke="#fff8e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m12.99 6.74 1.93 3.44 M19.136 12a10 10 0 0 1-14.271 0 M21 21l-2.16-3.84 M3 21l8.02-14.26"/>
-    <circle cx="12" cy="5" r="2"/>
-  </g>
-</svg>`;
 const ledgerLayout: CustomTableLayout = {
   hLineWidth: () => .5,
   hLineColor: () => palette.line,
@@ -176,7 +169,7 @@ export function createEstimateDocument(project: ProjectInput, estimate: Estimate
       margin: [pageInset, 23, pageInset, 0],
       stack: [
         { columns: [
-          { width: 31, svg: logoMark, fit: [31, 31] },
+          { width: 31, svg: brandMarkSvg, fit: [31, 31] },
           { width: '*', text: 'BuildSpace', margin: [8, 4, 0, 0], bold: true, fontSize: 17, color: palette.forest },
           { width: 'auto', text: dateText, margin: [0, 7, 0, 0], fontSize: 10, color: palette.muted },
         ] },
