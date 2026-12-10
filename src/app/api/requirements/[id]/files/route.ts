@@ -10,14 +10,15 @@ const responseHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-
 type Context = { params: { id: string } };
 function json(body: object, status = 200) { return Response.json(body, { status, headers: responseHeaders }); }
 
-async function access(id: string, write = false) {
+async function access(id: string, mode: 'read' | 'upload' | 'remove' = 'read') {
   if (!isProjectId(id)) return json({ error: 'Requirement not found.' }, 404);
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user || user.is_anonymous) return json({ error: 'Sign in to continue.' }, 401);
   const { data: post, error } = await client.from('requirement_posts').select('id,owner_id,status').eq('id', id).maybeSingle();
   if (error) return json({ error: 'Feed storage is not ready.' }, 503);
-  if (!post || (write && (post.owner_id !== user.id || post.status !== 'draft'))) return json({ error: 'Requirement not found or is not a draft you own.' }, 404);
+  if (!post || (mode !== 'read' && post.owner_id !== user.id)) return json({ error: 'Requirement not found or you do not own it.' }, 404);
+  if (mode === 'upload' && post.status !== 'draft') return json({ error: 'Upload attachments before publishing.' }, 409);
   const key = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !key) return json({ error: 'File storage has not been configured.' }, 503);
   const admin = createAdmin(process.env.NEXT_PUBLIC_SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -47,11 +48,16 @@ export async function GET(request: Request, { params }: Context) {
   }});
 }
 
+function isCrossSite(request: Request) {
+  const site = request.headers.get('sec-fetch-site');
+  const origin = request.headers.get('origin');
+  return site === 'cross-site' || (origin !== null && origin !== new URL(request.url).origin);
+}
+
 export async function POST(request: Request, { params }: Context) {
-  if (request.headers.get('sec-fetch-site') === 'cross-site' ||
-      (request.headers.has('origin') && request.headers.get('origin') !== new URL(request.url).origin)) return json({ error: 'Invalid request origin.' }, 403);
+  if (isCrossSite(request)) return json({ error: 'Invalid request origin.' }, 403);
   const id = params.id;
-  const accessResult = await access(id, true);
+  const accessResult = await access(id, 'upload');
   if (accessResult instanceof Response) return accessResult;
   if (Number(request.headers.get('content-length')) > requirementFileLimit + 16384) return json({ error: 'Maximum file size is 3 MB.' }, 413);
   const form = await request.formData().catch(() => null);
@@ -75,4 +81,15 @@ export async function POST(request: Request, { params }: Context) {
   }
   const { error } = await accessResult.storage.upload(id + '/' + slot, bytes, { contentType: pdf ? 'application/pdf' : 'image/webp', upsert: true, cacheControl: '0' });
   return error ? json({ error: 'Upload failed. Your draft is still saved.' }, 502) : json({ file: slot }, 201);
+}
+
+
+export async function DELETE(request: Request, { params }: Context) {
+  if (isCrossSite(request)) return json({ error: 'Invalid request origin.' }, 403);
+  const slot = new URL(request.url).searchParams.get('slot');
+  if (!isRequirementSlot(slot)) return json({ error: 'File not found.' }, 404);
+  const result = await access(params.id, 'remove');
+  if (result instanceof Response) return result;
+  const { error } = await result.storage.remove([params.id + '/' + slot]);
+  return error ? json({ error: 'Could not remove the attachment. Try again.' }, 502) : json({ removed: slot });
 }

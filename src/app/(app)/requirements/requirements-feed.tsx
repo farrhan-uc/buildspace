@@ -161,6 +161,19 @@ export function RequirementsFeed() {
     finally { setBusy(false); }
   }
 
+  async function removeAttachment(post:Post, slot:RequirementSlot) {
+    if (!window.confirm('Remove this attachment from the post? Copies already downloaded cannot be recalled.')) return;
+    setBusy(true);setError('');setInfo('');
+    try {
+      const response = await fetch(filesUrl(post.id)+'?slot='+slot,{method:'DELETE'});
+      if (!response.ok) throw new Error('Could not remove the attachment. Try again.');
+      setAttachments(current => current.filter(file => file !== slot));
+      setInfo('Attachment removed. Copies already downloaded cannot be recalled.');
+    } catch(e) {
+      setError(e instanceof Error ? e.message : 'Could not remove the attachment.');
+    } finally {setBusy(false);}
+  }
+
   async function close(post:Post) {
     setBusy(true);setError('');setInfo('');
     const {error:err} = await db.from('requirement_posts').update({status:'closed'}).eq('id',post.id).eq('status','open').select('id').single();
@@ -189,7 +202,7 @@ export function RequirementsFeed() {
             <input className={input} type="file" accept={slot === 'document.pdf' ? 'application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={e => {const f=e.target.files?.[0]; if(f && f.size > requirementFileLimit){e.target.value='';setError('Files must be 3 MB or smaller.');setFiles(v=>({...v,[slot]:undefined}));return;}setError('');setFiles(v=>({...v,[slot]:f}));}}/>
           </label>)}
           {edit?.status === 'draft' && <p className="text-sm text-stone-600 sm:col-span-2">Files already uploaded to this draft are kept. Selecting a new file replaces that slot.</p>}</fieldset>}
-        <label className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm"><input className="mt-0.5" type="checkbox" required checked={approved} onChange={e => setApproved(e.target.checked)}/><span>Signed-in members can see this post and attachments. I removed exact addresses, private contact details and sensitive information from text and files.</span></label>
+        <label className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm"><input className="mt-0.5" type="checkbox" required checked={approved} onChange={e => setApproved(e.target.checked)}/><span>Signed-in members can see and download attachments. I removed exact addresses, names, phone numbers and private details from the text and all drawing/BOQ pages being shared.</span></label>
         <button disabled={busy} className={solid}>{busy ? 'Saving…' : edit && edit.status !== 'draft' ? 'Save changes' : 'Post Requirement'}</button>
       </form>}
       <section aria-label="Filter requirements" className={panel + ' flex flex-wrap items-end gap-3'}>
@@ -204,21 +217,25 @@ export function RequirementsFeed() {
         <h2 className="break-words text-xl font-bold">{post.title}</h2><p className="flex items-center gap-1 break-words text-sm text-stone-600"><MapPin size={16} className="shrink-0"/>{post.locality}</p>
         {post.details && <p className={note}>{post.details}</p>}
         <div className="flex flex-wrap gap-2 border-t border-stone-200 pt-3">
-          {post.status !== 'draft' && <button className={plain} disabled={busy || detailLoading} aria-expanded={open === post.id} onClick={()=>void discuss(post)}><MessagesSquare size={16}/> {open === post.id ? 'Hide details' : 'Files & comments'}</button>}
+          <button className={plain} disabled={busy || detailLoading} aria-expanded={open === post.id} onClick={()=>void discuss(post)}><MessagesSquare size={16}/> {open === post.id ? 'Hide details' : post.status === 'draft' ? 'Draft files' : 'Files & comments'}</button>
           {post.owner_id === uid && <button className={plain} disabled={busy} onClick={()=>compose(post)}>{post.status === 'draft' ? 'Continue draft' : 'Edit'}</button>}
           {post.owner_id === uid && post.status === 'open' && <button className={plain} disabled={busy} onClick={()=>void close(post)}>Mark as Closed</button>}
         </div>
         {open === post.id && <section className="space-y-4 border-t border-stone-200 pt-4" aria-label="Requirement discussion">
           {detailLoading && <p role="status">Loading discussion…</p>}
           {fileError && <p className="text-sm text-amber-900">{fileError}</p>}
-          <div className="flex flex-wrap gap-3">{attachments.map(slot=>{const url=filesUrl(post.id)+'?slot='+slot;return slot==='document.pdf'? <a key={slot} className={plain} href={url}><FileText size={16}/>Download PDF</a>: <a key={slot} href={url} target="_blank" rel="noreferrer"><img loading="lazy" className="h-24 w-28 rounded-xl object-cover" src={url} alt={slotLabel(slot)}/></a>;})}</div>
-          <h3 className="font-bold">Comments</h3>
+          <div className="flex flex-wrap gap-3">{attachments.map(slot=>{const url=filesUrl(post.id)+'?slot='+slot;return <div key={slot} className="flex flex-col items-start gap-1">
+            {slot==='document.pdf'? <a className={plain} href={url}><FileText size={16}/>Download PDF</a>: <a href={url} target="_blank" rel="noreferrer"><img loading="lazy" className="h-24 w-28 rounded-xl object-cover" src={url} alt={slotLabel(slot)}/></a>}
+            {post.owner_id===uid && <button className="min-h-11 text-sm font-semibold text-rose-800 underline disabled:opacity-50" aria-label={'Remove '+(slot==='document.pdf'?'PDF':slotLabel(slot))} disabled={busy} onClick={()=>void removeAttachment(post,slot)}>Remove file</button>}
+          </div>;})}</div>
+          {post.status !== 'draft' && <><h3 className="font-bold">Comments</h3>
           {!comments.length && !detailLoading && <p className="text-sm text-stone-600">No comments yet.</p>}
           {comments.map(c=><div key={c.id} className="rounded-xl bg-stone-100 p-3"><p className="text-sm font-semibold">{c.author_id===post.owner_id?'Post owner':c.author_id===uid?'You':'BuildSpace member'}</p><p className={note}>{c.body}</p></div>)}
           {post.status==='open' && <form className="flex flex-wrap items-end gap-2" onSubmit={e=>void reply(e,post,'comment')}><label className="min-w-0 grow">Apna comment likho<input className={input} value={message} required maxLength={600} onChange={e=>setMessage(e.target.value)}/></label><button className={solid} disabled={busy}>Send comment</button></form>}
           {!!quotes.length && <div className="space-y-2 rounded-xl bg-emerald-50 p-3"><h3 className="font-bold">Private quotes</h3>{quotes.map(q=><p key={q.id} className={note + ' rounded-lg bg-white p-3'}>{q.body}</p>)}</div>}
           {post.owner_id !== uid && post.status === 'open' && !quotes.some(q=>q.author_id===uid) && <details><summary className="cursor-pointer font-semibold text-emerald-900">Private quote bhejo</summary><form onSubmit={e=>void reply(e,post,'quote')} className="space-y-2 pt-2"><label className="block">Rate, kya included hai aur delivery ka time<textarea className={input} required minLength={2} maxLength={1200} value={quote} onChange={e=>setQuote(e.target.value)}/></label><button className={solid} disabled={busy}>Send private quote</button></form></details>}
           {post.owner_id !== uid && <details><summary className="cursor-pointer text-sm text-stone-600">Report post</summary><form onSubmit={e=>void reply(e,post,'report')} className="space-y-2 pt-2"><label className="block">Reason<input className={input} required minLength={3} maxLength={400} value={reason} onChange={e=>setReason(e.target.value)}/></label><button className={plain} disabled={busy}>Submit report</button></form></details>}
+          </>}
         </section>}
       </article>)}
     </div>
