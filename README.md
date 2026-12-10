@@ -52,3 +52,9 @@ On Vercel, set the server environment variables and use the Node.js runtime with
 - The app remains free at launch and contains extension points for premium features.
 - Live Supabase or Google Maps credentials are optional; the app gracefully falls back to mock-safe data until configured.
 - The current build is a product-ready scaffold for handoff and iteration rather than a final production deployment.
+
+## Requirements Feed
+- Route: `/requirements`; browse, post and interact with ordinary signed-in BuildSpace accounts. Site filters use the typed area or PIN. Quotes are visible only to the poster and the sender.
+- Apply `supabase/migrations/003_requirements_feed.sql` to the same Supabase project used by BuildSpace. The file API uses the existing server-only `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY`; never set these as public variables. Up to three safe converted WebP images plus one PDF, 3 MB per file. PDFs are downloaded, not executed or embedded. Uploads go to a private bucket; drafts are visible only to the author.
+- Before production: review the `requirement_reports` table in the trusted dashboard regularly. Set `requirement_posts.moderated_hidden` to true for posts removed after review. Keep the bucket private and do not add wildcard access policies. No new external provider or paid integration is required; normal database/storage quotas still apply.
+- Smoke test with fictional data and two authorized accounts: create a draft and confirm the second account cannot open it; upload a JPG and a PDF, publish, then check from the other account that the files open and the comment is shared. Confirm a private quote is readable by those two participants only (use a third account to verify exclusion); check that signed-out users cannot download files, only the owner can edit/close, and the app hides closed posts from the open feed. Remove synthetic assets and post from the test project afterward.
