@@ -36,6 +36,8 @@ export function RequirementsFeed() {
   const [edit,setEdit] = useState<Post|null>(null);
   const [data,setData] = useState(initial);
   const [files,setFiles] = useState<Partial<Record<RequirementSlot, File>>>({});
+  const [rejectedFiles,setRejectedFiles] = useState<Partial<Record<RequirementSlot, string>>>({});
+  const hasRejectedFiles = Object.values(rejectedFiles).some(Boolean);
   const [approved,setApproved] = useState(false);
   const [open,setOpen] = useState('');
   const [comments,setComments] = useState<Reply[]>([]);
@@ -96,11 +98,12 @@ export function RequirementsFeed() {
   function compose(post?:Post) {
     setError(''); setInfo(''); setEdit(post ?? null);
     setData(post ? {category:post.category,locality:post.locality,title:post.title,details:post.details} : initial);
-    setFiles({}); setApproved(false); setShowForm(true); setOpen('');
+    setFiles({}); setRejectedFiles({}); setApproved(false); setShowForm(true); setOpen('');
   }
 
   async function publish(event:FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(''); setInfo('');
+    if (hasRejectedFiles) {setError('Replace or skip the rejected attachments before posting.');return;}
     const body = { ...data, locality:data.locality.trim(), title:data.title.trim(), details:data.details.trim() };
     if (!noContact([body.locality,body.title,body.details].join(' '))) {setError('Remove phone numbers and email addresses from the post.');return;}
     if (!approved) {setError('Confirm these details are okay to share with signed-in members.');return;}
@@ -198,12 +201,25 @@ export function RequirementsFeed() {
         <label className="block">Kya chahiye?<input className={input} required minLength={5} maxLength={120} value={data.title} placeholder="200 bags cement chahiye" onChange={e => setData({...data,title:e.target.value})}/></label>
         <label className="block">Details (optional)<textarea className={input} maxLength={2000} rows={3} value={data.details} onChange={e => setData({...data,details:e.target.value})}/></label>
         {(!edit || edit.status === 'draft') && <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-2 font-semibold">Attachments · optional · 3 MB each</legend>
-          {requirementSlots.map(slot => <label key={slot}>{slot === 'document.pdf' ? 'PDF' : slotLabel(slot)}
-            <input className={input} type="file" accept={slot === 'document.pdf' ? 'application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={e => {const f=e.target.files?.[0]; if(f && f.size > requirementFileLimit){e.target.value='';setError('Files must be 3 MB or smaller.');setFiles(v=>({...v,[slot]:undefined}));return;}setError('');setFiles(v=>({...v,[slot]:f}));}}/>
-          </label>)}
+          {requirementSlots.map(slot => <div key={slot}>
+            <label>{slot === 'document.pdf' ? 'PDF' : slotLabel(slot)}
+              <input className={input} type="file" disabled={busy} aria-invalid={Boolean(rejectedFiles[slot])} aria-describedby={rejectedFiles[slot] ? 'rejected-'+slot : undefined} accept={slot === 'document.pdf' ? 'application/pdf' : 'image/jpeg,image/png,image/webp'} onChange={e => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const rejected = file.size > requirementFileLimit;
+                if (rejected) e.target.value = '';
+                setFiles(current => ({...current,[slot]:rejected ? undefined : file}));
+                setRejectedFiles(current => ({...current,[slot]:rejected ? file.name : undefined}));
+              }}/>
+            </label>
+            {rejectedFiles[slot] && <div className="mt-2 text-sm text-rose-950">
+              <p id={'rejected-'+slot} role="alert" className="break-words">{rejectedFiles[slot]} wasn’t attached. Choose a file of 3 MB or less, or skip this selection.</p>
+              <button type="button" className={plain+' mt-2'} disabled={busy} onClick={() => setRejectedFiles(current => ({...current,[slot]:undefined}))}>Skip this selection</button>
+            </div>}
+          </div>)}
           {edit?.status === 'draft' && <p className="text-sm text-stone-600 sm:col-span-2">Files already uploaded to this draft are kept. Selecting a new file replaces that slot.</p>}</fieldset>}
         <label className="flex items-start gap-2 rounded-xl bg-emerald-50 p-3 text-sm"><input className="mt-0.5" type="checkbox" required checked={approved} onChange={e => setApproved(e.target.checked)}/><span>Signed-in members can see and download attachments. I removed exact addresses, names, phone numbers and private details from the text and all drawing/BOQ pages being shared.</span></label>
-        <button disabled={busy} className={solid}>{busy ? 'Saving…' : edit && edit.status !== 'draft' ? 'Save changes' : 'Post Requirement'}</button>
+        <button disabled={busy || hasRejectedFiles} className={solid}>{busy ? 'Saving…' : edit && edit.status !== 'draft' ? 'Save changes' : 'Post Requirement'}</button>
       </form>}
       <section aria-label="Filter requirements" className={panel + ' flex flex-wrap items-end gap-3'}>
         <div className="flex gap-2"><button className={mine ? plain : solid} aria-pressed={!mine} onClick={()=>{setOpen('');setMine(false);}}>Feed</button><button className={mine ? solid : plain} aria-pressed={mine} onClick={()=>{setOpen('');setMine(true);}}>My Posts</button></div>
