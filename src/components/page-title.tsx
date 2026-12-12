@@ -15,7 +15,7 @@ const titles: Readonly<Record<string, readonly [string, string]>> = {
   '/visualizer': ['AI Visualizer | BuildSpace', 'AI विज़ुअलाइज़र | BuildSpace'],
   '/visualizer/3d': ['3D Project Preview | BuildSpace', 'प्रोजेक्ट का 3D पूर्वावलोकन | BuildSpace'],
   '/settings': ['Settings | BuildSpace', 'सेटिंग्स | BuildSpace'],
-  '/feed': ['Community | BuildSpace', 'समुदाय | BuildSpace'],
+  '/feed': ['My Feed | BuildSpace', 'मेरी फ़ीड | BuildSpace'],
   '/profile': ['Builder profile | BuildSpace', 'बिल्डर प्रोफ़ाइल | BuildSpace'],
   '/projects/new': ['New project | BuildSpace', 'नया प्रोजेक्ट | BuildSpace'],
   '/login': ['Sign in | BuildSpace', 'साइन इन | BuildSpace'],

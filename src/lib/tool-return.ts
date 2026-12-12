@@ -4,7 +4,7 @@ export const toolDestinations = {
   '/service-providers': 'Service Providers',
   '/suppliers': 'Materials',
   '/visualizer': 'AI Visualizer',
-  '/feed': 'Community',
+  '/feed': 'My Feed',
   '/profile': 'Builder profile',
 } as const;
 

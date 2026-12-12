@@ -1,13 +1,15 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Camera, Check, FileText, Heart, MessageCircle, Plus } from 'lucide-react';
+import { Camera, Check, FileText, Heart, MessageCircle, Plus, Search, SlidersHorizontal, MessagesSquare } from 'lucide-react';
 import { useLanguage } from '@/components/language-provider';
 import { categories, checkMedia, kinds, mediaTypes, roles, type CommunityMedia, type CommunityPost } from '@/lib/community';
 import { amountValue,attachmentUrl,communityRequest,communityWrite,errorLabel,label,relativeTime,uploadCommunityFile } from './client';
 import { PhoneOtp, phoneAuthEnabled, ReadOnlyNotice } from './phone-otp';
 
-type Viewer={id:string;verified:boolean;profile:{id:string;city:string|null;pin:string|null}|null};
+type Viewer={id:string;verified:boolean;canPublish:boolean;profile:{id:string;city:string|null;pin:string|null}|null};
 type FeedData={user:Viewer;posts:CommunityPost[];more:boolean};
 const initialFilters={search:'',place:'',category:'',kind:'',role:'',status:'',sort:'newest',view:''};
 
@@ -17,6 +19,7 @@ export function Avatar({name,path}:{name:string;path?:string|null}) {
 }
 
 export function CommunityFeed({author}:{author?:string}) {
+  const router=useRouter();
   const {l,locale}=useLanguage();
   const [filters,setFilters]=useState(initialFilters);
   const [applied,setApplied]=useState(initialFilters);
@@ -26,10 +29,11 @@ export function CommunityFeed({author}:{author?:string}) {
   const [page,setPage]=useState(0);
   const [refresh,setRefresh]=useState(0);
   const [compose,setCompose]=useState(false);
+  const [showFilters,setShowFilters]=useState(false);
   const [gate,setGate]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
-    if(page===0)setData(undefined);
+    if(page===0)setData(previous=>previous ? {...previous,posts:[],more:false} : undefined);
     setLoading(true);setError(undefined);
     void communityRequest<FeedData>({...applied,author:author??'',offset:String(page*15)},controller.signal).then(next=>{
       if(!controller.signal.aborted)setData(previous=>page>0&&previous?{...next,posts:[...new Map([...previous.posts,...next.posts].map(post=>[post.id,post])).values()]}:next);
@@ -37,40 +41,117 @@ export function CommunityFeed({author}:{author?:string}) {
     return ()=>controller.abort();
   },[applied,author,page,refresh]);
   function reload(){setPage(0);setRefresh(n=>n+1);}
-  function apply(e:FormEvent<HTMLFormElement>){e.preventDefault();setPage(0);setApplied({...filters});}
+  function applyFilters(next: typeof initialFilters) {
+    setPage(0);
+    setFilters(next);
+    setApplied(next);
+    setShowFilters(false);
+  }
+  const views = [
+    ['', l('All posts','सभी पोस्ट')],
+    ['mine', l('My posts','मेरी पोस्ट')],
+    ['responses', l('Responses received','मिले जवाब')],
+  ];
+  const filterCount = [applied.place,applied.category,applied.kind,applied.role,applied.status].filter(Boolean).length;
+  const filtered = Boolean(filterCount || applied.search);
+
   const user=data?.user;
   const canWrite=Boolean(user?.verified&&user.profile);
+  const readyToPost=Boolean(user?.canPublish&&user.profile);
+  function startPost(){
+    if (!user?.canPublish) {
+      setGate(true);
+      return;
+    }
+    if (!user.profile) {
+      router.push('/profile?next=%2Ffeed&compose=1');
+      return;
+    }
+    setCompose(true);
+  }
+  useEffect(()=>{
+    if (!author && readyToPost && window.location.hash==='#create-post') {
+      setCompose(true);
+      window.history.replaceState(window.history.state,'',window.location.pathname);
+    }
+  },[author,readyToPost]);
+  useEffect(()=>{
+    if (compose && readyToPost) document.getElementById('community-post-title')?.focus();
+  },[compose,readyToPost]);
   const update=(post:CommunityPost)=>setData(previous=>previous?{...previous,posts:previous.posts.map(p=>p.id===post.id?post:p)}:previous);
   return <div className={author?'community-narrow':'buildspace-home community-page'}><div className={author?'':'community-container'}>
-    {!author&&<header className="community-header"><div><h1>{l('Requirements Feed','निर्माण की ज़रूरतें')}</h1><p>{l('Find people, materials and answers for your build.','अपने निर्माण के लिए लोग, सामग्री और जवाब खोजें।')}</p></div>
-      <Link className="community-button" href="/profile">{l('My profile','मेरी प्रोफ़ाइल')}</Link></header>}
-    {!author&&user&&!user.verified&&!phoneAuthEnabled&&<section className="community-card"><ReadOnlyNotice /></section>}
+    {!author && <header className="community-header">
+      <Image src="/images/buildspace/structure.webp" alt="" fill priority sizes="(min-width: 1100px) 1100px, 100vw" />
+      <div>
+        <h1>{l('My Feed','मेरी फ़ीड')}</h1>
+        <p>{l('Find a contractor, request a quote or share a site update.','ठेकेदार खोजें, कोटेशन माँगें या अपनी साइट की प्रगति साझा करें।')}</p>
+        {!compose && <button type="button" disabled={!user} className="community-primary" onClick={startPost}>
+          <Plus size={19} aria-hidden="true"/>{l('Create Post','पोस्ट बनाएँ')}
+        </button>}
+      </div>
+    </header>}
+    {!author&&user&&!user.canPublish&&!phoneAuthEnabled&&gate&&<section className="community-card"><ReadOnlyNotice /></section>}
     {!author&&user&&!user.verified&&phoneAuthEnabled&&<section className="community-card community-gate">
       <strong>{l('Verify your phone to join the conversation','भाग लेने के लिए अपना फ़ोन सत्यापित करें')}</strong>
       <button className="community-button" type="button" onClick={()=>setGate(!gate)}>{gate?l('Cancel','रद्द करें'):l('Verify phone','फ़ोन सत्यापित करें')}</button>
       {gate&&<div className="community-full"><PhoneOtp mode="link" onVerified={()=>{setGate(false);reload();}}/></div>}
     </section>}
-    {!author&&user?.verified&&!user.profile&&<p className="community-card"><Link className="community-link" href="/profile?next=%2Ffeed">{l('Complete your builder profile to post or respond','पोस्ट या जवाब देने के लिए अपनी बिल्डर प्रोफ़ाइल पूरी करें')}</Link></p>}
+    {!author&&user?.canPublish&&!user.profile&&<p>{l('Your first post starts with a short builder profile.','पहली पोस्ट से पहले अपनी बिल्डर प्रोफ़ाइल पूरी करें।')}</p>}
+    {!author&&readyToPost&&compose&&<PostComposer location={user?.profile??undefined} onCancel={()=>setCompose(false)} onSaved={()=>{
+      setCompose(false);
+      setFilters(initialFilters);
+      setApplied(initialFilters);
+      reload();
+    }}/>}
     <div className={author?'':'community-layout'}>
-      {!author&&<aside className="community-card community-filters"><form className="community-form" onSubmit={apply}>
-        <h2>{l('Find requirements','ज़रूरतें खोजें')}</h2>
-        <label>{l('Search','खोजें')}<input type="search" maxLength={100} value={filters.search} onChange={e=>setFilters({...filters,search:e.target.value})}/></label>
+      {!author && <div className="feed-tools">
+        <nav aria-label={l('Feed views','फ़ीड के विकल्प')} className="feed-views">
+          {views.map(([view,title]) => <button key={view} type="button" aria-pressed={applied.view===view}
+            onClick={()=>applyFilters({...applied,view})}>{title}</button>)}
+        </nav>
+        <form className="community-form" onSubmit={e=>{e.preventDefault();applyFilters({...filters});}}>
+          <div className="feed-toolbar">
+            <div className="feed-search">
+              <input type="search" aria-label={l('Search posts','पोस्ट खोजें')} placeholder={l('Search posts, trades or materials','पोस्ट, काम या सामग्री खोजें')}
+                maxLength={100} value={filters.search} onChange={e=>setFilters({...filters,search:e.target.value})}/>
+              <button type="submit" aria-label={l('Search','खोजें')}><Search size={18} aria-hidden="true"/></button>
+            </div>
+            <select aria-label={l('Sort by','क्रम')} value={applied.sort} onChange={e=>applyFilters({...applied,sort:e.target.value})}>
+              <option value="newest">{l('Newest first','सबसे नई')}</option>
+              <option value="near">{l('Near me','मेरे पास')}</option>
+              <option value="active">{l('Most active','सबसे सक्रिय')}</option>
+            </select>
+            <button type="button" className="community-button" aria-expanded={showFilters} aria-controls="feed-filters" onClick={()=>setShowFilters(!showFilters)}>
+              <SlidersHorizontal size={17} aria-hidden="true"/>{l('Filters','फ़िल्टर')}{filterCount>0 && ' ('+filterCount+')'}
+            </button>
+          </div>
+          <div id="feed-filters" className="feed-filters" hidden={!showFilters}>
         <label>{l('City / PIN','शहर / पिन')}<input maxLength={100} value={filters.place} onChange={e=>setFilters({...filters,place:e.target.value})}/></label>
         {([['category',categories,l('Category','श्रेणी')],['kind',kinds,l('Post type','पोस्ट का प्रकार')],['role',roles,l('Author role','लेखक की भूमिका')]] as const).map(([field,options,title])=><label key={field}>{title}<select value={filters[field]} onChange={e=>setFilters({...filters,[field]:e.target.value})}><option value="">{l('All','सभी')}</option>{options.map(value=><option key={value} value={value}>{label(value,locale)}</option>)}</select></label>)}
         <label>{l('Status','स्थिति')}<select value={filters.status} onChange={e=>setFilters({...filters,status:e.target.value})}><option value="">{l('All','सभी')}</option><option value="open">{l('Open','खुली')}</option><option value="closed">{l('Closed','बंद')}</option></select></label>
-        <label>{l('Sort by','क्रम')}<select value={filters.sort} onChange={e=>setFilters({...filters,sort:e.target.value})}><option value="newest">{l('Newest','सबसे नई')}</option><option value="near">{l('Near my saved city or PIN','मेरे शहर या पिन के पास')}</option><option value="active">{l('Most active','सबसे सक्रिय')}</option></select></label>
-        <label>{l('View','दृश्य')}<select value={filters.view} onChange={e=>setFilters({...filters,view:e.target.value})}><option value="">{l('All posts','सभी पोस्ट')}</option><option value="mine">{l('My posts','मेरी पोस्ट')}</option><option value="responses">{l('Responses I received','मुझे मिले जवाब')}</option></select></label>
-        <button className="community-button" type="submit">{l('Apply filters','फ़िल्टर लागू करें')}</button>
-      </form></aside>}
+            <div className="community-actions">
+              <button type="submit" className="community-primary">{l('Apply filters','फ़िल्टर लागू करें')}</button>
+              <button type="button" className="community-button" onClick={()=>applyFilters({...initialFilters,view:applied.view})}>{l('Reset','रीसेट करें')}</button>
+            </div>
+          </div>
+        </form>
+      </div>}
       <div className="community-stream">
         {author&&<h2>{l('Posts','पोस्ट')}</h2>}
-        {!author&&canWrite&&(compose?<PostComposer location={user?.profile??undefined} onCancel={()=>setCompose(false)} onSaved={()=>{setCompose(false);reload();}}/>:
-          <button type="button" className="community-card community-compose-trigger" onClick={()=>setCompose(true)}><Plus size={20}/>{l('Create a post','पोस्ट बनाएँ')}</button>)}
-        {!author&&canWrite&&!compose&&<button className="community-primary community-floating" type="button" onClick={()=>{setCompose(true);window.setTimeout(()=>document.getElementById('community-post-title')?.focus(),0);}}><Plus size={20}/>{l('Post','पोस्ट')}</button>}
+        {!author&&user?.canPublish&&!compose&&<button className="community-primary community-floating" type="button" onClick={startPost}><Plus size={20}/>{l('Create Post','पोस्ट बनाएँ')}</button>}
         {data?.posts.map(post=><PostCard key={post.id} post={post} canWrite={canWrite} onChange={update}/>)}
         {loading&&<div className="community-card community-skeleton" role="status">{l('Loading posts…','पोस्ट लोड हो रही हैं…')}</div>}
         {Boolean(error)&&<p role="alert" className="community-card">{errorLabel(error,l)} <button type="button" onClick={()=>setRefresh(n=>n+1)}>{l('Try again','फिर कोशिश करें')}</button></p>}
-        {!loading&&!error&&data?.posts.length===0&&<p className="community-card">{l('No posts match this view.','इस दृश्य में कोई पोस्ट नहीं मिली।')}</p>}
+        {!loading&&!error&&data?.posts.length===0&&<section className="community-card feed-empty">
+          <MessagesSquare size={30} aria-hidden="true"/>
+          <h2>{filtered ? l('No matching posts','कोई मिलती पोस्ट नहीं मिली') :
+            applied.view==='responses' ? l('No responses yet','अभी कोई जवाब नहीं आया') :
+            author || applied.view==='mine' ? l('No posts yet','अभी कोई पोस्ट नहीं है') :
+            l('What do you need for your site?','आपकी साइट के लिए क्या चाहिए?')}</h2>
+          {filtered ? <button className="community-button" onClick={()=>applyFilters({...initialFilters,view:applied.view})}>{l('Clear filters','फ़िल्टर हटाएँ')}</button> :
+            !author && <p>{applied.view==='responses' ? l('Replies to your posts will appear here.','आपकी पोस्ट के जवाब यहाँ दिखेंगे।') :
+              l('Share your location, budget and timeline to help local builders respond.','अपना शहर, बजट और समय बताएँ ताकि स्थानीय बिल्डर जवाब दे सकें।')}</p>}
+        </section>}
         {data?.more&&!error&&<button type="button" className="community-button" disabled={loading} onClick={()=>setPage(page+1)}>{l('Load more','और देखें')}</button>}
       </div>
     </div>

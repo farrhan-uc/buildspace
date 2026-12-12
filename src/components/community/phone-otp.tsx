@@ -10,8 +10,8 @@ export const phoneAuthEnabled = process.env.NEXT_PUBLIC_PHONE_AUTH_ENABLED === '
 export function ReadOnlyNotice() {
   const { l } = useLanguage();
   return <p role="status">{l(
-    'You can browse Community. Posting and responding require phone verification, which is temporarily unavailable.',
-    'आप समुदाय की पोस्ट पढ़ सकते हैं। पोस्ट करने और जवाब देने के लिए फ़ोन सत्यापन ज़रूरी है, जो फ़िलहाल उपलब्ध नहीं है।'
+    'Confirm your email to create posts. Phone verification for likes, comments and interests is temporarily unavailable.',
+    'पोस्ट बनाने के लिए ईमेल सत्यापित करें। लाइक, टिप्पणी और रुचि के लिए फ़ोन सत्यापन फ़िलहाल उपलब्ध नहीं है।'
   )}</p>;
 }
 

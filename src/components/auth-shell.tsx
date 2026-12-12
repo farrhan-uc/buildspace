@@ -14,8 +14,8 @@ import { getAuthPageHref, getPostLoginPath } from '@/lib/tool-return';
 
 const appLinks = [
   { href: '/stages', label: 'stageGuide', icon: Layers3 },
-  { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
   { href: '/feed', label: 'community', icon: MessagesSquare },
+  { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
   { href: '/service-providers', label: 'serviceProviders', icon: HardHat },
   { href: '/suppliers', label: 'materials', icon: Store },
   { href: '/visualizer', label: 'visualizer', icon: Sparkles },

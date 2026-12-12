@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '@/components/language-provider';
-import { roles, type CommunityProfile } from '@/lib/community';
+import { canPublish, roles, type CommunityProfile } from '@/lib/community';
 import { supabase } from '@/lib/supabase';
 import { providerTrades } from '@/lib/service-providers';
 import { communityRequest,communityWrite,errorLabel,label,uploadCommunityFile } from './client';
@@ -27,7 +27,7 @@ export function BuilderProfile({id,next}:{id?:string;next?:string}) {
       if(!user) throw new Error('auth');
       const profile=await communityRequest<ProfileData>({scope:'profile',id:id??user.id},stop.signal);
       if(stop.signal.aborted)return;
-      setMember({id:user.id,verified:Boolean(user.phone&&user.phone_confirmed_at)});
+      setMember({id:user.id,verified:canPublish(user)});
       setData(profile);setError(undefined);
     }
     void load().catch((e:unknown)=>{if(!stop.signal.aborted)setError(e);});
@@ -36,7 +36,7 @@ export function BuilderProfile({id,next}:{id?:string;next?:string}) {
   const own=Boolean(member&&(!id||id===member.id));
   const profile=data?.profile;
   return <div className="buildspace-home community-page"><div className="community-narrow">
-    <Link href="/feed" className="community-link">{l('Community','समुदाय')}</Link>
+    <Link href="/feed" className="community-link">{l('My Feed','मेरी फ़ीड')}</Link>
     {error?<div role="alert" className="community-card">{errorLabel(error,l)} <button onClick={()=>{setError(undefined);setReload(n=>n+1);}}>{l('Try again','फिर कोशिश करें')}</button></div>:!member||!data
       ?<p role="status" className="community-card">{l('Loading profile…','प्रोफ़ाइल लोड हो रही है…')}</p>:<>
       {own&&!member.verified&&<section className="community-card"><h1>{l('Verify your mobile number','मोबाइल नंबर सत्यापित करें')}</h1><PhoneOtp mode="link" onVerified={()=>setReload(n=>n+1)}/></section>}

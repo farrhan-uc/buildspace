@@ -62,7 +62,7 @@ export default function SettingsPage() {
   const dirty = Boolean(profile && (draft.name !== profile.fields.name || draft.city !== profile.fields.city));
   const saving = status === 'saving';
   const signedOut = status === 'signedOut';
-  const profileTitle = l('Profile', 'प्रोफ़ाइल');
+  const profileTitle = l('My Profile', 'मेरी प्रोफ़ाइल');
   const languageTitle = t('language');
   const ratesTitle = l('Estimate rates', 'अनुमान की दरें');
   const sectionLinks = [
@@ -130,6 +130,10 @@ export default function SettingsPage() {
               <header className="settings-card-heading">
                 <h2 id="settings-profile-heading">{profileTitle}</h2>
                 <p>{l('Update your name and default region.', 'अपना नाम और डिफ़ॉल्ट क्षेत्र बदलें।')}</p>
+                <Link className="home-text-link" href="/profile">
+                  {l('Manage builder profile', 'बिल्डर प्रोफ़ाइल प्रबंधित करें')}
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
               </header>
 
               {status === 'loading' && <p className="settings-profile-message" role="status">{l('Loading your profile…', 'आपकी प्रोफ़ाइल लोड हो रही है…')}</p>}

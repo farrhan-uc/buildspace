@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/components/language-provider';
 import { supabase } from '@/lib/supabase';
-import type { CommunityPost } from '@/lib/community';
+import { canPublish, type CommunityPost } from '@/lib/community';
 import { amountValue,communityRequest,communityWrite,errorLabel,relativeTime } from './client';
 import { PostCard,PostComposer } from './feed';
 import { PhoneOtp } from './phone-otp';
@@ -17,7 +17,7 @@ export function PostDetail({id}:{id:string}){
   const {l,locale}=useLanguage();
   const router=useRouter();
   const [data,setData]=useState<Detail>();
-  const [user,setUser]=useState<{id:string;verified:boolean;profile:boolean}>();
+  const [user,setUser]=useState<{id:string;verified:boolean;profile:boolean;canPublish:boolean}>();
   const [error,setError]=useState<unknown>();
   const [loadError,setLoadError]=useState<unknown>();
   const [notice,setNotice]=useState('');
@@ -36,7 +36,7 @@ export function PostDetail({id}:{id:string}){
       const me=auth.data.user;
       const profile=await communityRequest<{profile:object|null}>({scope:'profile',id:me.id},controller.signal);
       if(controller.signal.aborted)return;
-      setData(next);setUser({id:me.id,verified:Boolean(me.phone&&me.phone_confirmed_at),profile:Boolean(profile.profile)});
+      setData(next);setUser({id:me.id,verified:Boolean(me.phone&&me.phone_confirmed_at),profile:Boolean(profile.profile),canPublish:canPublish(me)});
     }).catch(e=>{if(!controller.signal.aborted)setLoadError(e);});
     return ()=>controller.abort();
   },[id,refresh,page]);
@@ -65,13 +65,13 @@ export function PostDetail({id}:{id:string}){
       preferred_time:String(fields.get('preferred_time')??''),share:fields.get('share')==='on'},()=>{setShowInterest(false);setNotice(l('Response sent.','जवाब भेज दिया गया।'));});
   }
   return <div className="buildspace-home community-page"><div className="community-narrow">
-    <Link href="/feed" className="community-link">{l('Back to Community','समुदाय पर लौटें')}</Link>
+    <Link href="/feed" className="community-link">{l('Back to My Feed','मेरी फ़ीड पर लौटें')}</Link>
     {loadError ? <p role="alert" className="community-card">{errorLabel(loadError,l)} <button onClick={reload}>{l('Try again','फिर कोशिश करें')}</button></p>
     : !data||!post?<p role="status" className="community-card community-skeleton">{l('Loading post…','पोस्ट लोड हो रही है…')}</p>:<>
       {edit?<PostComposer post={post} onSaved={()=>{setEdit(false);reload();}} onCancel={()=>setEdit(false)}/>:<PostCard detail post={post} canWrite={canWrite} onChange={updated=>setData({...data,post:updated})}/>}
-      {user&&!user.verified&&<section className="community-card"><h2>{l('Verify your phone to respond','जवाब देने के लिए फ़ोन सत्यापित करें')}</h2><PhoneOtp mode="link" onVerified={reload}/></section>}
+      {user&&!user.verified&&!own&&<section className="community-card"><h2>{l('Verify your phone to respond','जवाब देने के लिए फ़ोन सत्यापित करें')}</h2><PhoneOtp mode="link" onVerified={reload}/></section>}
       {user?.verified&&!user.profile&&<p className="community-card"><Link href="/profile" className="community-link">{l('Complete your builder profile','बिल्डर प्रोफ़ाइल पूरी करें')}</Link></p>}
-      {canWrite&&<div className="community-card community-actions">
+      {(canWrite || (own && user?.canPublish))&&<div className="community-card community-actions">
         {own?<><button className="community-button" onClick={()=>setEdit(!edit)}>{l('Edit post','पोस्ट संपादित करें')}</button>
           {!post.closed&&<button className="community-button" disabled={busy} onClick={()=>void perform('close',{id})}>{l('Requirement fulfilled','ज़रूरत पूरी हुई')}</button>}
           <button className="community-button" disabled={busy} onClick={()=>{if(window.confirm(l('Delete this post and its responses?','यह पोस्ट और इसके जवाब हटाएँ?')))void perform('delete_post',{id},()=>router.replace('/feed'));}}>{l('Delete post','पोस्ट हटाएँ')}</button></>:

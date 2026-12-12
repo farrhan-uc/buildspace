@@ -23,7 +23,7 @@ export function errorLabel(error:unknown, l:(en:string,hi:string)=>string) {
     case 'missing': return l('This item is unavailable.','यह जानकारी उपलब्ध नहीं है।');
     case 'media': return l('Check the file type and size, then try again.','फ़ाइल का प्रकार और आकार जाँचकर फिर कोशिश करें।');
     case 'invalid': return l('Check the highlighted fields and try again.','फ़ील्ड जाँचें और फिर कोशिश करें।');
-    default: return l('Community is temporarily unavailable. Try again.','समुदाय अभी उपलब्ध नहीं है। फिर कोशिश करें।');
+    default: return l('My Feed is temporarily unavailable. Try again.','मेरी फ़ीड अभी उपलब्ध नहीं है। फिर कोशिश करें।');
   }
 }
 
