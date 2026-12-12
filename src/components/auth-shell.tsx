@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { HardHat, Layers3, LayoutDashboard, LogOut, Plus, Settings, Sparkles, Store } from 'lucide-react';
+import { HardHat, Layers3, LayoutDashboard, LogOut, MessagesSquare, Plus, Settings, Sparkles, Store } from 'lucide-react';
+import { CommunityNotifications } from '@/components/community/notifications';
 import { supabase, getCurrentUser } from '@/lib/supabase';
 import { Logo } from '@/components/landing/logo';
 import { useLanguage } from '@/components/language-provider';
@@ -14,6 +15,7 @@ import { getAuthPageHref, getPostLoginPath } from '@/lib/tool-return';
 const appLinks = [
   { href: '/stages', label: 'stageGuide', icon: Layers3 },
   { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
+  { href: '/feed', label: 'community', icon: MessagesSquare },
   { href: '/service-providers', label: 'serviceProviders', icon: HardHat },
   { href: '/suppliers', label: 'materials', icon: Store },
   { href: '/visualizer', label: 'visualizer', icon: Sparkles },
@@ -81,6 +83,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
                 <div className="build-nav-panel-actions">{newProject}</div>
               </NavigationMenu>
             </div>
+            {(pathname.startsWith('/feed')||pathname.startsWith('/profile'))&&<CommunityNotifications />}
             <LocaleToggle className="build-locale-toggle" />
             <button
               type="button"

@@ -1,5 +1,6 @@
 import './globals.css';
 import './navigation.css';
+import './community.css';
 import { LanguageProvider } from '@/components/language-provider';
 import { PageTitle } from '@/components/page-title';
 import type { Metadata, Viewport } from 'next';

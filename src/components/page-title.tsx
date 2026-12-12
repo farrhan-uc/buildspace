@@ -15,6 +15,8 @@ const titles: Readonly<Record<string, readonly [string, string]>> = {
   '/visualizer': ['AI Visualizer | BuildSpace', 'AI विज़ुअलाइज़र | BuildSpace'],
   '/visualizer/3d': ['3D Project Preview | BuildSpace', 'प्रोजेक्ट का 3D पूर्वावलोकन | BuildSpace'],
   '/settings': ['Settings | BuildSpace', 'सेटिंग्स | BuildSpace'],
+  '/feed': ['Community | BuildSpace', 'समुदाय | BuildSpace'],
+  '/profile': ['Builder profile | BuildSpace', 'बिल्डर प्रोफ़ाइल | BuildSpace'],
   '/projects/new': ['New project | BuildSpace', 'नया प्रोजेक्ट | BuildSpace'],
   '/login': ['Sign in | BuildSpace', 'साइन इन | BuildSpace'],
   '/signup': ['Create account | BuildSpace', 'खाता बनाएँ | BuildSpace'],
@@ -26,7 +28,8 @@ export function PageTitle() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const title = Object.hasOwn(titles, pathname) ? titles[pathname] : isSavedProjectPath(pathname)
+    const section = pathname.startsWith('/feed/') ? '/feed' : pathname.startsWith('/profile/') ? '/profile' : pathname;
+    const title = Object.hasOwn(titles, section) ? titles[section] : isSavedProjectPath(pathname)
       ? ['Saved estimate | BuildSpace', 'सहेजा गया अनुमान | BuildSpace']
       : ['Page not found | BuildSpace', 'पेज नहीं मिला | BuildSpace'];
     document.title = l(title[0], title[1]);

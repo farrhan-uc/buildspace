@@ -47,6 +47,10 @@ On Vercel, set the server environment variables and use the Node.js runtime with
 - `openai` uses `OPENAI_API_KEY` with `OPENAI_IMAGE_MODEL` and `OPENAI_VISION_MODEL`. The defaults are `gpt-image-2.5-flare` and `gpt-4.1-mini`. [OpenAI image edit reference](https://developers.openai.com/api/reference/resources/images/methods/edit)
 - `gemini` is reserved for a future adapter.
 
+## Community Requirements Feed
+
+Setup, India SMS configuration, migration order, privacy, and acceptance checks are in [Community setup and testing](docs/community.md).
+
 ## Product notes
 
 - The app remains free at launch and contains extension points for premium features.
