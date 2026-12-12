@@ -5,7 +5,7 @@ import { Camera, Check, FileText, Heart, MessageCircle, Plus } from 'lucide-reac
 import { useLanguage } from '@/components/language-provider';
 import { categories, checkMedia, kinds, mediaTypes, roles, type CommunityMedia, type CommunityPost } from '@/lib/community';
 import { amountValue,attachmentUrl,communityRequest,communityWrite,errorLabel,label,relativeTime,uploadCommunityFile } from './client';
-import { PhoneOtp } from './phone-otp';
+import { PhoneOtp, phoneAuthEnabled, ReadOnlyNotice } from './phone-otp';
 
 type Viewer={id:string;verified:boolean;profile:{id:string;city:string|null;pin:string|null}|null};
 type FeedData={user:Viewer;posts:CommunityPost[];more:boolean};
@@ -44,7 +44,8 @@ export function CommunityFeed({author}:{author?:string}) {
   return <div className={author?'community-narrow':'buildspace-home community-page'}><div className={author?'':'community-container'}>
     {!author&&<header className="community-header"><div><h1>{l('Requirements Feed','निर्माण की ज़रूरतें')}</h1><p>{l('Find people, materials and answers for your build.','अपने निर्माण के लिए लोग, सामग्री और जवाब खोजें।')}</p></div>
       <Link className="community-button" href="/profile">{l('My profile','मेरी प्रोफ़ाइल')}</Link></header>}
-    {!author&&user&&!user.verified&&<section className="community-card community-gate">
+    {!author&&user&&!user.verified&&!phoneAuthEnabled&&<section className="community-card"><ReadOnlyNotice /></section>}
+    {!author&&user&&!user.verified&&phoneAuthEnabled&&<section className="community-card community-gate">
       <strong>{l('Verify your phone to join the conversation','भाग लेने के लिए अपना फ़ोन सत्यापित करें')}</strong>
       <button className="community-button" type="button" onClick={()=>setGate(!gate)}>{gate?l('Cancel','रद्द करें'):l('Verify phone','फ़ोन सत्यापित करें')}</button>
       {gate&&<div className="community-full"><PhoneOtp mode="link" onVerified={()=>{setGate(false);reload();}}/></div>}

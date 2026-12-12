@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { AuthCard } from '@/components/auth-card';
 import { communityRequest } from '@/components/community/client';
-import { PhoneOtp } from '@/components/community/phone-otp';
+import { PhoneOtp, phoneAuthEnabled } from '@/components/community/phone-otp';
 import { useLanguage } from '@/components/language-provider';
 import { authErrorKey, supabase } from '@/lib/supabase';
 import { destinationLabel, getAuthPageHref, getPostLoginPath, getToolDestination } from '@/lib/tool-return';
@@ -50,7 +50,7 @@ export default function LoginPage() {
   return (
     <main className="account-page">
       <AuthCard title={t('login')} subtitle={tool ? l(`Sign in to open ${tool}.`, `${tool} खोलने के लिए साइन इन करें।`) : t('loginSubtitle')}>
-        <button type="button" className="account-link account-recovery" onClick={()=>setPhoneLogin(!phoneLogin)}>{phoneLogin?l('Sign in with email','ईमेल से साइन इन करें'):l('Sign in with phone','फ़ोन से साइन इन करें')}</button>
+        {phoneAuthEnabled && <button type="button" className="account-link account-recovery" onClick={()=>setPhoneLogin(!phoneLogin)}>{phoneLogin?l('Sign in with email','ईमेल से साइन इन करें'):l('Sign in with phone','फ़ोन से साइन इन करें')}</button>}
         {phoneLogin ? <PhoneOtp mode="login" onVerified={finishPhoneLogin}/> : <><form className="account-fields" onSubmit={handleLogin}>
           <label>
             {t('email')}
