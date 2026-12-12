@@ -4,6 +4,7 @@ export type Locale = (typeof locales)[number];
 type Dictionary = Record<string, string>;
 export const translations: Record<Locale, Dictionary> = {
   en: {
+    community: 'Community', builderProfile: 'Builder profile',
     language: 'Language', dashboard: 'My Site', settings: 'Settings', suppliers: 'Suppliers', reports: 'Reports', visualizer: 'AI Visualizer',
     menu: 'Menu', newProject: 'New project', startProject: 'Start a project', estimator: 'Estimator',
     howItWorks: 'How it works', skipContent: 'Skip to content', checkingAccess: 'Checking access…',
@@ -26,6 +27,7 @@ export const translations: Record<Locale, Dictionary> = {
     everyStage: 'Every stage from excavation to finishing — with local rates and nearby suppliers built in.',
   },
   hi: {
+    community: 'समुदाय', builderProfile: 'बिल्डर प्रोफ़ाइल',
     language: 'भाषा', dashboard: 'मेरी साइट', settings: 'सेटिंग्स', suppliers: 'सप्लायर', reports: 'रिपोर्ट्स', visualizer: 'AI विज़ुअलाइज़र',
     menu: 'मेनू', newProject: 'नया प्रोजेक्ट', startProject: 'प्रोजेक्ट शुरू करें', estimator: 'लागत अनुमान',
     howItWorks: 'यह कैसे काम करता है', skipContent: 'मुख्य सामग्री पर जाएँ', checkingAccess: 'खाते की जाँच हो रही है…',
