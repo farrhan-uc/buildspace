@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkMedia, indianPhone, matchesMedia, mutations } from './community';
+import { canPublish, checkMedia, indianPhone, matchesMedia, mutations } from './community';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const post = {
@@ -9,6 +9,13 @@ const post = {
 const profile = { name: 'Test User', role: 'homeowner', age: 18, trade: '', city: '', pin: '', bio: '', avatar: '' };
 
 describe('community validation', () => {
+  it('allows publishing with a confirmed email or phone only', () => {
+    const confirmed = '2026-01-01T00:00:00Z';
+    expect(canPublish({email:'test@example.org'})).toBe(false);
+    expect(canPublish({email:'test@example.org',email_confirmed_at:confirmed})).toBe(true);
+    expect(canPublish({phone:'+919876543210',phone_confirmed_at:confirmed})).toBe(true);
+    expect(canPublish({email_confirmed_at:confirmed})).toBe(false);
+  });
   it('normalizes Indian phone numbers and rejects foreign or malformed inputs', () => {
     expect(indianPhone('9876543210')).toBe('+919876543210');
     expect(indianPhone('+91 98765 43210')).toBe('+919876543210');

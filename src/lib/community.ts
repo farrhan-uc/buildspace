@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { providerTrades } from './service-providers';
+import type { User } from '@supabase/supabase-js';
+
+export function canPublish(user: Pick<User, 'email' | 'email_confirmed_at' | 'phone' | 'phone_confirmed_at'>) {
+  return Boolean((user.email && user.email_confirmed_at) || (user.phone && user.phone_confirmed_at));
+}
 
 export const kinds = ['need', 'offer', 'question', 'update'] as const;
 export const categories = ['house', 'waterproofing', 'plumbing', 'electrical', 'painting', 'flooring', 'materials', 'design', 'other'] as const;

@@ -1,7 +1,7 @@
 import { createClient as createAdmin } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
-import { checkMedia, matchesMedia, mediaBucket, mutations } from '@/lib/community';
+import { canPublish, checkMedia, matchesMedia, mediaBucket, mutations } from '@/lib/community';
 import { isProjectId } from '@/lib/project-path';
 
 const headers = { 'Cache-Control':'private, no-store' };
@@ -85,7 +85,7 @@ export async function GET(request: Request) {
   const selected=cards.data.slice(0,15);
   const media=selected.length===0 ? {data:[],error:null} : await client.from('feed_media').select('path,name,mime,post_id').in('post_id',selected.map((row:{id:string})=>row.id));
   if (media.error) return json({error:'failed'},503);
-  return json({user:{id:user.id,verified:Boolean(user.phone&&user.phone_confirmed_at),profile:profile.data ? {...profile.data,pin:location.data?.pin??null} : null},more:cards.data.length>15,
+  return json({user:{id:user.id,canPublish:canPublish(user),verified:Boolean(user.phone&&user.phone_confirmed_at),profile:profile.data ? {...profile.data,pin:location.data?.pin??null} : null},more:cards.data.length>15,
     posts:selected.map((row:{id:string})=>({...row,media:media.data.filter(item=>item.post_id===row.id)}))});
 }
 
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
     return error ? databaseError(error) : json({id:data});
   }
   if (!['reserve_file','verify_file'].includes(op)) return json({error:'invalid'},400);
-  if (!user.phone || !user.phone_confirmed_at) return json({error:'phone'},403);
+  if (!canPublish(user)) return json({error:'phone'},403);
   const admin=adminClient();
   if (!admin) return json({error:'failed'},503);
   const storage=admin.storage.from(mediaBucket);
