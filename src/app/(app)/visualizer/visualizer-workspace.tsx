@@ -92,6 +92,7 @@ export function VisualizerWorkspace({ historyScope }: { historyScope: string }) 
   const afterUrl = result?.images[selected];
 
   useEffect(() => {
+    const preparationCounter = preparation;
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
       historyRef.current = Array.isArray(saved) ? saved.filter((url): url is string =>
@@ -100,7 +101,7 @@ export function VisualizerWorkspace({ historyScope }: { historyScope: string }) 
     } catch { /* History is optional when storage is unavailable. */ }
     return () => {
       generation.current?.abort();
-      preparation.current++;
+      preparationCounter.current++;
     };
   }, [storageKey]);
 
@@ -166,7 +167,7 @@ export function VisualizerWorkspace({ historyScope }: { historyScope: string }) 
     });
   }
 
-  async function useFrame() {
+  async function selectVideoFrame() {
     const clip = video;
     const element = videoElement.current;
     if (!clip || !element || seeking || !duration || preparing) return;
@@ -339,7 +340,7 @@ export function VisualizerWorkspace({ historyScope }: { historyScope: string }) 
                     if (videoElement.current) videoElement.current.currentTime = next;
                     setFrame(next);
                   }} />
-                  <button type="button" className="ai-action" disabled={preparing || seeking} onClick={() => void useFrame()}><Film size={16} aria-hidden="true" />{l('Use this frame', 'यह फ़्रेम चुनें')}</button>
+                  <button type="button" className="ai-action" disabled={preparing || seeking} onClick={() => void selectVideoFrame()}><Film size={16} aria-hidden="true" />{l('Use this frame', 'यह फ़्रेम चुनें')}</button>
                 </>}
               </div>}
               {source && sourceUrl && <div className="ai-reference">
